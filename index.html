@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SLI HomeKey — Build your home in Nigeria from abroad. Pay, then get your key.</title>
+<meta name="description" content="SLI HomeKey manages your whole home build in Nigeria — from foundation to finishing, furniture and fence — using verified craftsmen. Pay in stages, see every stage, receive your house key.">
+<meta name="theme-color" content="#05070d">
+<meta property="og:title" content="SLI HomeKey — Your Smart Home Solution">
+<meta property="og:description" content="Build your home in Nigeria from anywhere. Verified craftsmen, staged payments, photo updates, and your house key at the end.">
+<meta property="og:image" content="assets/icon-192.png">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/brand.png" alt="SLI HomeKey logo" width="46" height="46"><span>SLI <span class="gold">HomeKey</span></span></a>
+    <button id="navToggle" aria-label="Menu" aria-expanded="false">☰</button>
+    <nav id="nav">
+      <a href="#how">How it works</a>
+      <a href="#crafts">Crafts</a>
+      <a href="#packages">Packages</a>
+      <a class="btn btn-gold btn-sm" href="#request">Start my build</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <span class="spark" style="left:8%;bottom:10%;animation-duration:7s"></span>
+    <span class="spark" style="left:22%;bottom:5%;animation-duration:9s;animation-delay:1s"></span>
+    <span class="spark" style="left:48%;bottom:8%;animation-duration:8s;animation-delay:2s"></span>
+    <span class="spark" style="left:70%;bottom:4%;animation-duration:10s;animation-delay:.5s"></span>
+    <span class="spark" style="left:90%;bottom:12%;animation-duration:7.5s;animation-delay:3s"></span>
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Your Smart Home Solution</span>
+        <h1>Build your home in Nigeria. <span class="gold">Pay, then get your key.</span></h1>
+        <p class="lead">Living abroad? We manage your entire build with verified craftsmen — from the first survey to furniture and fence. You pay in stages, watch every stage, and receive your house key.</p>
+        <div class="hero-cta">
+          <a class="btn btn-gold pulse" href="#request">Start my build →</a>
+          <a class="btn btn-ghost" href="#crafts">Meet the craftsmen</a>
+        </div>
+        <div class="hero-stats">
+          <div><b class="gold" id="stCrafts">0</b><small>Crafts covered</small></div>
+          <div><b class="gold" id="stMen">0</b><small>Craftsmen listed</small></div>
+          <div><b class="gold">7</b><small>Build stages</small></div>
+        </div>
+      </div>
+      <div class="hero-logo"><img src="assets/logo-square.png" alt="SLI HomeKey — Your Smart Home Solution" width="430" height="430"></div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>From abroad to <span class="gold">“welcome home”</span></h2>
+        <p>One team, one plan, one payment path. You never have to chase a contractor.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal" style="--d:.05s"><div class="n">1</div><h3>Tell us your plan</h3><p>Choose a package and share your plot location, budget and ideas.</p></div>
+        <div class="step reveal" style="--d:.15s"><div class="n">2</div><h3>We match craftsmen</h3><p>Verified professionals for every stage, from survey to finishing.</p></div>
+        <div class="step reveal" style="--d:.25s"><div class="n">3</div><h3>Pay stage by stage</h3><p>Each stage is paid when it is due, and you see photos and videos as it is done.</p></div>
+        <div class="step reveal" style="--d:.35s"><div class="n">4</div><h3>Receive your key</h3><p>We clean, inspect, fix every snag, then hand over your house key.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="crafts" style="background:var(--bg2)">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Every craft, one place</span>
+        <h2>The craftsmen who <span class="gold">build your home</span></h2>
+        <p>Open any craft to see the verified craftsmen listed for it.</p>
+      </div>
+      <div class="chips" id="chips" role="tablist"></div>
+      <div class="craft-grid" id="craftGrid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    </div>
+  </section>
+
+  <section id="packages">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Packages</span>
+        <h2>Pick how far <span class="gold">we take it</span></h2>
+        <p>Every package includes progress photos and videos at every stage.</p>
+      </div>
+      <div class="pkgs" id="pkgs"></div>
+    </div>
+  </section>
+
+  <section id="request" style="background:var(--bg2)">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Start my build</span>
+        <h2>Tell us about <span class="gold">your home</span></h2>
+        <p>We reply on WhatsApp or email with a plan and a quote. No payment is taken on this form.</p>
+      </div>
+      <div class="form-card reveal" id="formCard">
+        <form id="reqForm" novalidate>
+          <div class="grid2">
+            <div class="field"><label for="f_name">Full name *</label><input id="f_name" maxlength="100" required autocomplete="name"></div>
+            <div class="field"><label for="f_email">Email *</label><input id="f_email" type="email" maxlength="160" required autocomplete="email"></div>
+            <div class="field"><label for="f_wa">WhatsApp number</label><input id="f_wa" maxlength="30" placeholder="+1 555 000 0000" autocomplete="tel"></div>
+            <div class="field"><label for="f_country">Country you live in</label><input id="f_country" maxlength="80" autocomplete="country-name"></div>
+            <div class="field"><label for="f_pkg">Package</label><select id="f_pkg"><option value="">Not sure yet</option></select></div>
+            <div class="field"><label for="f_loc">Where is the plot? (city / state)</label><input id="f_loc" maxlength="160" placeholder="e.g. Uyo, Akwa Ibom"></div>
+            <div class="field full"><label for="f_budget">Budget (optional)</label><input id="f_budget" maxlength="60" placeholder="e.g. ₦25,000,000 or $30,000"></div>
+            <div class="field full"><label for="f_details">Tell us about the house *</label><textarea id="f_details" maxlength="2000" required placeholder="Number of bedrooms, style, do you already own the land, any craftsman you want us to use…"></textarea></div>
+          </div>
+          <input class="hp" id="f_site" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn btn-gold" id="f_btn" type="submit">Send my request →</button>
+          <p class="note" style="margin-top:.8rem">By sending, you agree to be contacted about your build.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#top"><img src="assets/brand.png" alt="" width="46" height="46"><span>SLI <span class="gold">HomeKey</span></span></a>
+      <p style="margin-top:1rem;max-width:22rem">Your Smart Home Solution. We manage your home build in Nigeria from foundation to key.</p>
+    </div>
+    <div><h4>Explore</h4><a href="#how">How it works</a><a href="#crafts">Crafts</a><a href="#packages">Packages</a><a href="#request">Start my build</a></div>
+    <div><h4>Company</h4><a href="admin.html">Staff login</a></div>
+    <div class="copy">© <span id="yr"></span> SLI HomeKey. All rights reserved.</div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

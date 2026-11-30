@@ -1,0 +1,125 @@
+-- SLI HomeKey database reference.
+-- This documents what is deployed on the Supabase project (all tables are prefixed hk_).
+-- It is safe to read; run it on a fresh project only if you need to recreate the backend.
+
+create table if not exists public.hk_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.hk_is_admin() returns boolean
+language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from public.hk_admins where user_id = (select auth.uid())) $$;
+
+create table if not exists public.hk_crafts (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 80),
+  slug text not null unique,
+  description text check (char_length(description) <= 500),
+  icon text, image_url text,
+  phase text not null check (phase in ('pre-build','structure','services','finishing','furniture','exterior','handover')),
+  sort_order int not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.hk_craftsmen (
+  id uuid primary key default gen_random_uuid(),
+  craft_id uuid not null references public.hk_crafts(id) on delete cascade,
+  full_name text not null check (char_length(full_name) between 2 and 100),
+  city text, state text,
+  bio text check (char_length(bio) <= 600),
+  years_experience int check (years_experience between 0 and 70),
+  photo_url text,
+  is_verified boolean not null default false,
+  is_active boolean not null default true,
+  rating numeric not null default 0 check (rating between 0 and 5),
+  created_at timestamptz not null default now()
+);
+create index if not exists hk_craftsmen_craft_idx on public.hk_craftsmen (craft_id);
+create index if not exists hk_craftsmen_active_craft_idx on public.hk_craftsmen (craft_id, is_active);
+
+-- Phone numbers and private notes live in their own table so the public can never read them.
+create table if not exists public.hk_craftsmen_private (
+  craftsman_id uuid primary key references public.hk_craftsmen(id) on delete cascade,
+  phone text, id_note text
+);
+
+create table if not exists public.hk_packages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null, slug text not null unique, tagline text,
+  features jsonb not null default '[]',
+  sort_order int not null default 0, is_active boolean not null default true
+);
+
+create table if not exists public.hk_banners (
+  id uuid primary key default gen_random_uuid(),
+  message text not null check (char_length(message) between 3 and 200),
+  cta_label text, link_url text,
+  position text not null check (position in ('top','bottom','floating')),
+  starts_at timestamptz, ends_at timestamptz,
+  is_active boolean not null default true,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.hk_requests (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null check (char_length(full_name) between 2 and 100),
+  email text not null check (char_length(email) between 5 and 160),
+  whatsapp text check (char_length(whatsapp) <= 30),
+  country text check (char_length(country) <= 80),
+  package text check (char_length(package) <= 60),
+  site_location text check (char_length(site_location) <= 160),
+  budget text check (char_length(budget) <= 60),
+  details text check (char_length(details) <= 2000),
+  status text not null default 'new' check (status in ('new','contacted','quoted','in_progress','completed','closed')),
+  admin_note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists hk_requests_created_idx on public.hk_requests (created_at desc);
+
+-- Fast per craft counts for the home page.
+create or replace function public.hk_craft_counts() returns table(craft_id uuid, total bigint)
+language sql stable security invoker set search_path = ''
+as $$ select m.craft_id, count(*)::bigint from public.hk_craftsmen m where m.is_active group by m.craft_id $$;
+revoke all on function public.hk_craft_counts() from public;
+grant execute on function public.hk_craft_counts() to anon, authenticated;
+
+-- Row Level Security: the public reads only what is active; admins manage everything.
+alter table public.hk_admins enable row level security;
+alter table public.hk_crafts enable row level security;
+alter table public.hk_craftsmen enable row level security;
+alter table public.hk_craftsmen_private enable row level security;
+alter table public.hk_packages enable row level security;
+alter table public.hk_banners enable row level security;
+alter table public.hk_requests enable row level security;
+
+create policy hk_admins_self_read on public.hk_admins for select to authenticated using (user_id = (select auth.uid()));
+create policy hk_crafts_public_read on public.hk_crafts for select to anon, authenticated using (is_active);
+create policy hk_crafts_admin_all on public.hk_crafts for all to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+create policy hk_craftsmen_public_read on public.hk_craftsmen for select to anon, authenticated using (is_active);
+create policy hk_craftsmen_admin_all on public.hk_craftsmen for all to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+create policy hk_private_admin_all on public.hk_craftsmen_private for all to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+create policy hk_packages_public_read on public.hk_packages for select to anon, authenticated using (is_active);
+create policy hk_packages_admin_all on public.hk_packages for all to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+create policy hk_banners_public_read on public.hk_banners for select to anon, authenticated
+  using (is_active and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at >= now()));
+create policy hk_banners_admin_all on public.hk_banners for all to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+create policy hk_requests_public_insert on public.hk_requests for insert to anon, authenticated with check (status = 'new' and admin_note is null);
+create policy hk_requests_admin_read on public.hk_requests for select to authenticated using (public.hk_is_admin());
+create policy hk_requests_admin_update on public.hk_requests for update to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+create policy hk_requests_admin_delete on public.hk_requests for delete to authenticated using (public.hk_is_admin());
+
+-- Visitors may only INSERT the form columns; they can never read requests back.
+grant insert (full_name, email, whatsapp, country, package, site_location, budget, details, status) on public.hk_requests to anon, authenticated;
+
+-- Image storage for craft and craftsmen photos (public read, admin write, 5 MB, JPG/PNG/WebP).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('hk-media','hk-media',true,5242880,array['image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
+create policy hk_media_admin_insert on storage.objects for insert to authenticated with check (bucket_id = 'hk-media' and public.hk_is_admin());
+create policy hk_media_admin_update on storage.objects for update to authenticated using (bucket_id = 'hk-media' and public.hk_is_admin()) with check (bucket_id = 'hk-media' and public.hk_is_admin());
+create policy hk_media_admin_delete on storage.objects for delete to authenticated using (bucket_id = 'hk-media' and public.hk_is_admin());
+
+-- Make someone an admin (they must first create an account on the admin page):
+-- insert into public.hk_admins (user_id) values ('<their auth user id>');
