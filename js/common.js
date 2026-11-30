@@ -82,7 +82,9 @@
     const live = data.filter(b => !dismissed.includes(b.id));
     const dismiss = (b, node) => {
       dismissed.push(b.id); sessionStorage.setItem("hk_dismissed", JSON.stringify(dismissed));
-      node.classList.add("out"); setTimeout(() => node.remove(), 400);
+      node.classList.add("out");
+      if (node.classList.contains("banner-bottom")) document.body.classList.remove("has-bottom");
+      setTimeout(() => node.remove(), 400);
     };
     const link = (b) => b.cta_label ? h("a", { class: "btn btn-gold btn-sm", href: safeUrl(b.link_url), text: b.cta_label }) : null;
 
@@ -94,7 +96,7 @@
     live.filter(b => b.position === "bottom").slice(0, 1).forEach(b => {
       const n = h("div", { class: "banner-bottom" }, h("span", { text: b.message }), link(b),
         h("button", { class: "x", "aria-label": "Close banner", text: "×", onclick: () => dismiss(b, n) }));
-      setTimeout(() => document.body.append(n), 2500);
+      setTimeout(() => { document.body.append(n); document.body.classList.add("has-bottom"); }, 2500);
     });
     const fl = live.filter(b => b.position === "floating");
     if (fl.length) {
@@ -124,8 +126,45 @@
     document.body.append(a);
   };
 
+  // Scroll progress bar, back to top button, and tap ripples
+  window.initFx = function () {
+    const bar = h("div", { id: "progress", "aria-hidden": "true" });
+    const top = h("button", { class: "to-top", "aria-label": "Back to top", text: "↑", onclick: () => scrollTo({ top: 0, behavior: "smooth" }) });
+    document.body.append(bar, top);
+    let tick = false;
+    const update = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.width = (max > 0 ? Math.min(100, (scrollY / max) * 100) : 0) + "%";
+      top.classList.toggle("show", scrollY > 600);
+      tick = false;
+    };
+    document.addEventListener("focusin", (e) => { if (e.target.matches("input,textarea,select")) document.body.classList.add("typing"); });
+    document.addEventListener("focusout", () => document.body.classList.remove("typing"));
+    addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+    document.addEventListener("pointerdown", (e) => {
+      const t = e.target.closest(".btn, .chip, .craft");
+      if (!t || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height);
+      const rp = h("span", { class: "ripple", style: { width: d + "px", height: d + "px", left: (e.clientX - r.left - d / 2) + "px", top: (e.clientY - r.top - d / 2) + "px" } });
+      t.append(rp); setTimeout(() => rp.remove(), 700);
+    }, { passive: true });
+    // Gentle 3D tilt on cards for mouse users
+    if (matchMedia("(hover: hover)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.addEventListener("pointermove", (e) => {
+        const c = e.target.closest && e.target.closest(".craft, .pkg");
+        $$(".tilting").forEach(x => { if (x !== c) { x.classList.remove("tilting"); x.style.transform = ""; } });
+        if (!c) return;
+        const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        c.classList.add("tilting");
+        c.style.transform = "perspective(900px) rotateX(" + (-y * 6).toFixed(2) + "deg) rotateY(" + (x * 8).toFixed(2) + "deg) translateY(-8px)";
+      }, { passive: true });
+    }
+  };
+
   // Mobile nav
   window.initNav = function () {
+    initFx();
     const btn = $("#navToggle"), nav = $("#nav");
     if (!btn) return;
     btn.addEventListener("click", () => { const o = nav.classList.toggle("open"); btn.setAttribute("aria-expanded", o); });

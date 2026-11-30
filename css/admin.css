@@ -230,3 +230,24 @@ body.admin{background:#070d24}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .reveal{opacity:1;transform:none}
 }
+
+/* Admin on phones: everything stays available, with larger touch targets */
+@media(max-width:700px){
+  body.admin{font-size:15px}
+  .ad-wrap{width:94%;padding:1rem 0 5rem}
+  .ad-top{flex-direction:column;align-items:flex-start}
+  .ad-tabs{flex-wrap:nowrap;overflow-x:auto;margin-inline:-3%;padding:0 3% .5rem;scrollbar-width:none}
+  .ad-tabs::-webkit-scrollbar{display:none}
+  .ad-tabs button{flex:none;min-height:44px;padding:.6rem 1.1rem}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .bar{flex-direction:column;align-items:stretch}
+  .bar .search,.bar select,.bar .btn{max-width:none;width:100%}
+  .row{flex-wrap:wrap}.row .acts{width:100%}.row .acts .btn{flex:1;min-height:42px}
+  .req dl{grid-template-columns:1fr}
+  .modal{padding:0;align-items:stretch}
+  .modal-box{width:100%;min-height:100%;border-radius:0;padding:1.2rem 1rem 6rem}
+  .form-grid{grid-template-columns:1fr}
+  input,select,textarea{font-size:16px;min-height:46px}
+  .login{margin:6vh 4%;padding:1.5rem}
+  .toast{left:12px;right:12px;transform:none;text-align:center}
+}

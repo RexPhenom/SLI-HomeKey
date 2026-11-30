@@ -11,7 +11,10 @@ This repository holds the public website, the craftsmen pages and the admin pane
 * Three packages: Shell, Finished and Turnkey
 * "Start my build" request form with spam protection (hidden honeypot field, a one minute browser throttle, and server side length and status checks)
 * Floating banner, top bar and bottom bar, all managed from the admin
-* Floating WhatsApp button, scroll animations, and reduced motion support
+* Floating WhatsApp button, back to top button and a scroll progress bar
+* Animations: staggered hero entrance, shimmering gold text, bouncing craft messages, card shine and 3D tilt, tap ripples, pulsing buttons, count up numbers and scroll reveals (all switched off for visitors who ask their device for reduced motion)
+* Built for phones first: single column layout, swipeable stage filters, 44 pixel touch targets, 16 pixel form text so phones do not zoom, safe area support for notched screens, and compact floating banners that hide while a visitor types in the form
+* Every section, banner and button is present on mobile, nothing is hidden
 
 **Craft pages (`craft.html?c=<slug>`)**
 * Searchable, sortable, paginated list of craftsmen for one craft (built for 100+ per craft)
