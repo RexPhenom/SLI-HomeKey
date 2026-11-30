@@ -88,26 +88,31 @@ section{padding:5rem 0}
 .chip:hover{color:var(--gold);border-color:var(--gold)}
 .chip.on{background:var(--goldgrad);color:#1a1200;border-color:transparent;font-weight:700}
 
-/* Craft cards */
-.craft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.2rem}
-.craft{position:relative;display:flex;flex-direction:column;border-radius:var(--r);overflow:hidden;background:linear-gradient(160deg,rgba(13,42,99,.55),rgba(8,13,26,.9));border:1px solid var(--line);transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .35s}
-.craft::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,224,138,.16) 50%,transparent 60%);transform:translateX(-120%);transition:transform .8s}
-.craft:hover{transform:translateY(-8px) scale(1.01);border-color:var(--gold);box-shadow:0 18px 50px rgba(245,197,66,.16)}
+/* Craft cards: the picture fills the whole card, text sits on top */
+.craft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.2rem}
+.craft{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:330px;border-radius:var(--r);overflow:hidden;isolation:isolate;background:linear-gradient(160deg,#0d2a63,#07102a);border:1px solid var(--line);transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .35s}
+.craft:hover{transform:translateY(-8px) scale(1.01);border-color:var(--gold);box-shadow:0 18px 50px rgba(245,197,66,.2)}
+.craft-art{position:absolute;inset:0;z-index:-1;display:grid;place-items:start center;padding-top:2.6rem;background:radial-gradient(circle at 50% 30%,rgba(245,197,66,.28),transparent 60%),linear-gradient(170deg,#0d2a63,#07102a)}
+.craft-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.craft:hover .craft-art img{transform:scale(1.08)}
+.craft-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,7,13,.96) 0%,rgba(5,7,13,.78) 42%,rgba(5,7,13,.12) 100%)}
+.craft::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,224,138,.16) 50%,transparent 60%);transform:translateX(-120%);transition:transform .8s}
 .craft:hover::before{transform:translateX(120%)}
-.craft-art{position:relative;height:150px;display:grid;place-items:center;background:radial-gradient(circle at 50% 120%,rgba(245,197,66,.3),transparent 65%),linear-gradient(180deg,#0b2150,#07102a);overflow:hidden}
-.craft-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.craft-art::after{content:"";position:absolute;inset:auto 0 0 0;height:50%;background:linear-gradient(0deg,rgba(5,7,13,.85),transparent)}
-.ico{position:relative;z-index:1;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:2.4rem;background:rgba(5,7,13,.55);border:2px solid var(--gold);box-shadow:0 0 0 6px rgba(245,197,66,.1),0 0 30px rgba(245,197,66,.3);transition:transform .4s}
-.craft:hover .ico{transform:rotate(-8deg) scale(1.12)}
-.craft .num{position:absolute;top:10px;left:12px;z-index:2;font-weight:800;font-size:.85rem;color:var(--gold)}
-.craft .tag{position:absolute;top:10px;right:10px;z-index:2;font-size:.68rem;padding:.2rem .6rem;border-radius:999px;background:rgba(5,7,13,.7);border:1px solid var(--line);color:var(--gold2);text-transform:uppercase;letter-spacing:.08em}
-.craft-body{padding:1.1rem 1.2rem 1.3rem;display:flex;flex-direction:column;gap:.4rem;flex:1}
-.craft-body h3{font-size:1.08rem}
-.craft-body p{color:var(--muted);font-size:.88rem;flex:1}
-.craft-foot{display:flex;justify-content:space-between;align-items:center;margin-top:.6rem;font-size:.85rem}
-.craft-foot .cnt{color:var(--silver)}
-.craft-foot .go{color:var(--gold);font-weight:600}
-.craft:hover .go{letter-spacing:.03em}
+.ico{position:relative;z-index:1;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:2.8rem;background:rgba(5,7,13,.55);border:2px solid var(--gold);box-shadow:0 0 0 6px rgba(245,197,66,.1),0 0 30px rgba(245,197,66,.3);animation:iconBounce 3.4s ease-in-out infinite;animation-delay:calc(var(--i,0) * .18s)}
+.craft:hover .ico{animation-play-state:paused;transform:rotate(-8deg) scale(1.12)}
+.craft.has-img .craft-art .ico{display:none}
+.craft .num{position:absolute;top:12px;left:14px;z-index:2;font-weight:800;font-size:.85rem;color:var(--gold);text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.craft .tag{position:absolute;top:12px;right:12px;z-index:2;font-size:.68rem;padding:.2rem .6rem;border-radius:999px;background:rgba(5,7,13,.7);border:1px solid var(--line);color:var(--gold2);text-transform:uppercase;letter-spacing:.08em}
+.craft-body{position:relative;z-index:2;padding:1.2rem 1.3rem 1.3rem;display:flex;flex-direction:column;gap:.45rem}
+.craft-body h3{font-size:1.15rem;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.craft-body p{color:#d3dbee;font-size:.9rem;text-shadow:0 1px 8px rgba(0,0,0,.8);animation:msgBounce 3.2s ease-in-out infinite;animation-delay:calc(var(--i,0) * .18s)}
+.craft:hover .craft-body p{animation-play-state:paused}
+.craft-foot{display:flex;justify-content:space-between;align-items:center;margin-top:.5rem;font-size:.85rem;gap:.6rem}
+.craft-foot .cnt{color:var(--silver);opacity:.85}
+.craft-foot .go{margin-left:auto;padding:.4rem .9rem;border-radius:999px;background:var(--goldgrad);color:#1a1200;font-weight:700;font-size:.8rem;transition:transform .25s,box-shadow .25s}
+.craft:hover .go{transform:translateX(4px);box-shadow:0 6px 18px rgba(245,197,66,.4)}
+@keyframes msgBounce{0%,22%,52%,100%{transform:translateY(0)}34%{transform:translateY(-7px)}44%{transform:translateY(-3px)}}
+@keyframes iconBounce{0%,25%,55%,100%{transform:translateY(0)}38%{transform:translateY(-12px)}47%{transform:translateY(-4px)}}
 
 /* Packages */
 .pkgs{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem;align-items:stretch}
@@ -180,7 +185,7 @@ footer a:hover{color:var(--gold)}
 .crumbs{color:var(--muted);font-size:.85rem;margin-bottom:1.2rem}
 .crumbs a:hover{color:var(--gold)}
 .ph{display:flex;gap:1.4rem;align-items:center;flex-wrap:wrap}
-.ph .ico{width:100px;height:100px;font-size:3rem}
+.ph .ico{width:100px;height:100px;font-size:3rem;animation:none}
 .ph h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800}
 .toolbar{display:flex;gap:.8rem;flex-wrap:wrap;margin:1.6rem 0}
 .toolbar input{flex:1;min-width:200px}

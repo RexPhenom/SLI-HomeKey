@@ -41,18 +41,21 @@
     list.forEach((c, i) => {
       const n = counts[c.id] || 0;
       const img = safeImg(c.image_url);
-      const card = h("a", { class: "craft reveal", href: "craft.html?c=" + encodeURIComponent(c.slug), style: { "--d": Math.min(i * 0.04, 0.5) + "s" } },
+      const card = h("a", {
+        class: "craft reveal" + (img ? " has-img" : ""), href: "craft.html?c=" + encodeURIComponent(c.slug),
+        "aria-label": "Open " + c.name + " craftsmen", style: { "--d": Math.min(i * 0.04, 0.5) + "s", "--i": String(i % 8) }
+      },
         h("div", { class: "craft-art" },
           img ? h("img", { src: img, alt: "", loading: "lazy" }) : null,
-          h("span", { class: "num", text: String(crafts.indexOf(c) + 1).padStart(2, "0") }),
-          h("span", { class: "tag", text: phaseLabel[c.phase] || c.phase }),
           h("div", { class: "ico", text: c.icon || "🛠️" })),
+        h("span", { class: "num", text: String(crafts.indexOf(c) + 1).padStart(2, "0") }),
+        h("span", { class: "tag", text: phaseLabel[c.phase] || c.phase }),
         h("div", { class: "craft-body" },
           h("h3", { text: c.name }),
           h("p", { text: c.description || "" }),
           h("div", { class: "craft-foot" },
-            h("span", { class: "cnt", text: n ? n + (n === 1 ? " craftsman" : " craftsmen") : "Coming soon" }),
-            h("span", { class: "go", text: "View →" }))));
+            n ? h("span", { class: "cnt", text: n + (n === 1 ? " craftsman" : " craftsmen") }) : null,
+            h("span", { class: "go", text: "View craftsmen →" }))));
       grid.append(card);
     });
     initReveal();

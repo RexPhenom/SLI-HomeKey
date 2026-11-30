@@ -85,29 +85,50 @@
 
   /* ---------- auth ---------- */
   function viewLogin(msg) {
-    $("#app").innerHTML = '<div class="login"><img src="assets/brand.png" alt=""><h2>Admin sign in</h2><form id="lf">' +
+    $("#app").innerHTML = '<div class="login"><img src="assets/brand.png" alt=""><h2>Admin sign in</h2>' +
+      '<p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">Use the same email and password as your CDS Editorial admin login.</p><form id="lf">' +
       '<div class="field"><label for="le">Email</label><input id="le" type="email" required autocomplete="username"></div>' +
-      '<div class="field"><label for="lp">Password</label><input id="lp" type="password" required minlength="8" autocomplete="current-password"></div>' +
+      '<div class="field"><label for="lp">Password</label><input id="lp" type="password" required minlength="6" autocomplete="current-password"></div>' +
       '<button class="btn btn-gold" id="lb" type="submit">Sign in</button>' +
-      '<button class="btn btn-ghost btn-sm" id="lsu" type="button">First time? Create account</button></form>' +
+      '<button class="btn btn-ghost btn-sm" id="lfp" type="button">Forgot password?</button></form>' +
       '<div id="lm" class="msg err" ' + (msg ? "" : "hidden") + ">" + esc(msg || "") + "</div></div>";
     var say = function (t, ok) { var m = $("#lm"); m.hidden = false; m.className = "msg " + (ok ? "ok" : "err"); m.textContent = t; };
     $("#lf").addEventListener("submit", function (e) {
       e.preventDefault(); $("#lb").disabled = true;
       sb.auth.signInWithPassword({ email: $("#le").value.trim(), password: $("#lp").value }).then(function (r) {
         $("#lb").disabled = false;
-        if (r.error) return say(r.error.message);
+        if (r.error) {
+          var m = /invalid login/i.test(r.error.message) ? "Wrong email or password. Check them, or tap Forgot password to reset." : r.error.message;
+          return say(m);
+        }
         boot();
       });
     });
-    $("#lsu").onclick = function () {
-      var email = $("#le").value.trim(), pw = $("#lp").value;
-      if (!email || pw.length < 8) return say("Enter your email and a password of at least 8 characters, then tap again.");
-      sb.auth.signUp({ email: email, password: pw }).then(function (r) {
+    $("#lfp").onclick = function () {
+      var email = $("#le").value.trim();
+      if (!email) return say("Type your email above first, then tap Forgot password again.");
+      var back = location.origin + location.pathname;
+      sb.auth.resetPasswordForEmail(email, { redirectTo: back }).then(function (r) {
         if (r.error) return say(r.error.message);
-        if (r.data.session) boot(); else say("Account created. Confirm the email we sent you, then sign in.", true);
+        say("If that email has an account, a reset link is on its way. Open it on this device and you will be asked for a new password.", true);
       });
     };
+  }
+
+  function viewNewPassword() {
+    $("#app").innerHTML = '<div class="login"><img src="assets/brand.png" alt=""><h2>Set a new password</h2><form id="nf">' +
+      '<div class="field"><label for="np">New password (at least 8 characters)</label><input id="np" type="password" required minlength="8" autocomplete="new-password"></div>' +
+      '<button class="btn btn-gold" id="nb" type="submit">Save password</button></form><div id="nm" class="msg err" hidden></div></div>';
+    $("#nf").addEventListener("submit", function (e) {
+      e.preventDefault(); $("#nb").disabled = true;
+      sb.auth.updateUser({ password: $("#np").value }).then(function (r) {
+        $("#nb").disabled = false;
+        if (r.error) { var m = $("#nm"); m.hidden = false; m.textContent = r.error.message; return; }
+        toast("Password updated");
+        history.replaceState(null, "", location.pathname);
+        boot();
+      });
+    });
   }
 
   function viewNoAccess(user) {
@@ -177,12 +198,14 @@
         { name: "sort_order", label: "Order on the page", type: "number", value: c.sort_order, hint: "Smaller numbers show first" },
         { name: "is_active", label: "Show on website", type: "checkbox", value: c.is_active },
         { name: "description", label: "Short description", type: "textarea", full: true, value: c.description },
-        { name: "photo", label: "Photo (optional)", type: "file", full: true, value: c.image_url }
+        { name: "photo", label: "Photo (optional)", type: "file", full: true, value: c.image_url, hint: "Landscape or portrait both work. The photo fills the whole card." },
+        { name: "image_link", label: "Or paste a photo link (https)", full: true, value: "", hint: "Used only if you do not choose a file above" }
       ],
       onSave: function (v) {
         if (v.name.length < 2) throw new Error("Enter a craft name");
         return uploadImage(v.photo, "crafts").then(function (url) {
           var row = { name: v.name, icon: v.icon || "🔨", phase: v.phase, sort_order: parseInt(v.sort_order, 10) || 0, is_active: v.is_active, description: v.description || null };
+          if (!url && /^https:\/\//i.test(v.image_link || "")) url = v.image_link;
           if (url) row.image_url = url;
           if (isNew) { row.slug = slugify(v.name) + "-" + Math.random().toString(36).slice(2, 6); return sb.from("hk_crafts").insert(row).then(unwrap); }
           return sb.from("hk_crafts").update(row).eq("id", c.id).then(unwrap);
@@ -439,5 +462,6 @@
     });
   }
 
-  boot();
+  sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") viewNewPassword(); });
+  if (/type=recovery/.test(location.hash)) { /* the auth listener will show the new password form */ } else boot();
 })();

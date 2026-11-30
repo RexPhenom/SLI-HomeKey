@@ -45,7 +45,7 @@
     $("#total").textContent = (count || 0) + (count === 1 ? " craftsman" : " craftsmen") + " listed";
     if (!rows.length) {
       ppl.append(h("div", { class: "empty", style: { gridColumn: "1/-1" } },
-        h("p", { text: term || $("#ver").value ? "No one matches that search." : "Craftsmen for this trade are being added. You can still request this craft in your build." }),
+        h("p", { text: term || $("#ver").value ? "No one matches that search." : "No craftsmen are listed under this craft yet. Tell us what you need and we will match a verified professional for your build." }),
         h("a", { class: "btn btn-gold btn-sm", style: { marginTop: "1rem" }, href: "index.html#request", text: "Start my build" })));
       clear($("#pager")); return;
     }
