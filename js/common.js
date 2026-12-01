@@ -37,6 +37,19 @@
     try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch { return ""; }
   };
   // Picture for a craft or building type: uploaded https image first, else the bundled illustration
+  // Wavy letters: wrap each letter of gold headline words so they ripple in sequence
+  window.waveText = function (root) {
+    $$("h1 .gold, .sec-head h2 .gold, .page-hero h1", root || document).forEach(function (el) {
+      if (el.dataset.wv || el.children.length) return;
+      const t = el.textContent; el.dataset.wv = "1"; el.setAttribute("aria-label", t); el.textContent = "";
+      let k = 0;
+      Array.from(t).forEach(function (ch) {
+        const s = document.createElement("span");
+        s.className = "wv" + (ch === " " ? " sp" : ""); s.setAttribute("aria-hidden", "true");
+        s.style.setProperty("--k", String(k++)); s.textContent = ch === " " ? "\u00a0" : ch; el.appendChild(s);
+      });
+    });
+  };
   window.artFor = function (row, kind) {
     const u = safeImg(row && row.image_url);
     if (u) return u;
@@ -134,6 +147,7 @@
 
   // Scroll progress bar, back to top button, and tap ripples
   window.initFx = function () {
+    waveText();
     const bar = h("div", { id: "progress", "aria-hidden": "true" });
     const top = h("button", { class: "to-top", "aria-label": "Back to top", text: "↑", onclick: () => scrollTo({ top: 0, behavior: "smooth" }) });
     document.body.append(bar, top);
