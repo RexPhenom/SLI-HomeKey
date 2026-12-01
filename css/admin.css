@@ -189,7 +189,7 @@ body.admin{background:#070d24}
 .bar select option{background:#0a1840}
 .rows{display:grid;gap:.6rem}
 .row{display:flex;gap:.9rem;align-items:center;padding:.8rem 1rem;border-radius:14px;background:var(--card);border:1px solid rgba(255,255,255,.07)}
-.row .ico{font-size:1.7rem;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:#0b2a7a;background-size:cover;background-position:center;flex:none}
+.row .ico{font-size:1.7rem;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:#0b2a7a;background-size:230%;background-position:50% 22%;flex:none}
 .row .grow{flex:1;min-width:0}
 .row .grow b{display:block}
 .row .grow small{color:var(--muted)}
@@ -226,10 +226,6 @@ body.admin{background:#070d24}
   .craft-media{height:92px}.craft-media .ico{font-size:2.3rem}
   .craft-body p{display:none}
 }
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .reveal{opacity:1;transform:none}
-}
 
 /* Admin on phones: everything stays available, with larger touch targets */
 @media(max-width:700px){
@@ -251,3 +247,6 @@ body.admin{background:#070d24}
   .login{margin:6vh 4%;padding:1.5rem}
   .toast{left:12px;right:12px;transform:none;text-align:center}
 }
+.row .tag{font-size:.72rem;font-weight:700;padding:.2rem .65rem;border-radius:999px;border:1px solid rgba(255,255,255,.15)}
+.row .tag.on{background:rgba(62,207,142,.15);border-color:#3ecf8e}
+.row .tag.off{background:rgba(255,107,107,.12);border-color:#ff6b6b}

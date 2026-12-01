@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy | SLI HomeKey</title>
+<meta name="description" content="How SLI HomeKey collects, uses and protects your information.">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/client.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/brand.png" alt="SLI HomeKey logo" width="46" height="46"><span>SLI <span class="gold">HomeKey</span></span></a>
+    <button id="navToggle" aria-label="Menu" aria-expanded="false">☰</button>
+    <nav id="nav">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#crafts">Crafts</a>
+      <a href="index.html#packages">Packages</a>
+      <button class="btn btn-ghost btn-sm" id="signOut" type="button" hidden>Sign out</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero"><div class="wrap"><div class="crumbs"><a href="index.html">Home</a> / <span>Privacy Policy</span></div><div class="ph"><div><span class="eyebrow">Legal</span><h1>Privacy Policy</h1><p class="note">Last updated December 2026</p></div></div></div></section>
+  <section style="padding-top:1rem"><div class="wrap legal">
+
+<p>SLI HomeKey ("we", "us") helps people living abroad build homes in Nigeria. This page explains what information we collect and how we use it.</p>
+<h2>Information we collect</h2>
+<ul><li>Account details: your name, email address, WhatsApp number, country and password (stored securely by our authentication provider, never in plain text).</li>
+<li>Request details: building type, crafts selected, plot location, budget, package and any notes you write.</li></ul>
+<h2>How we use it</h2>
+<ul><li>To contact you about your build, prepare plans and quotes, and match you with verified craftsmen.</li>
+<li>To show you your own requests and their progress in your client account.</li></ul>
+<h2>Who can see it</h2>
+<p>Only you and authorised SLI HomeKey staff can see your requests. We do not sell your information. We may share the minimum details needed with craftsmen assigned to your build.</p>
+<h2>Where it is stored</h2>
+<p>Data is stored with Supabase, our database and authentication provider, and protected with access rules so that each client can only read their own records.</p>
+<h2>Your choices</h2>
+<p>You can ask us to correct or delete your account and requests at any time by messaging us on WhatsApp or by email. We will respond within a reasonable time.</p>
+<h2>Contact</h2>
+<p>Reach us through the WhatsApp button on this site.</p>
+<p><em>Draft notice: this policy is a plain language starting point and should be reviewed by a qualified lawyer, including for the Nigeria Data Protection Act and the laws of the countries our clients live in.</em></p>
+  </div></section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><a class="brand" href="index.html"><img src="assets/brand.png" alt="" width="46" height="46"><span>SLI <span class="gold">HomeKey</span></span></a>
+      <p style="margin-top:1rem;max-width:22rem">Your Smart Home Solution.</p></div>
+    <div><h4>Explore</h4><a href="index.html#how">How it works</a><a href="index.html#crafts">Crafts</a><a href="index.html#buildings">Building types</a><a href="index.html#packages">Packages</a></div>
+    <div><h4>Company</h4><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="admin.html">Staff login</a></div>
+    <div class="copy">© <span id="yr"></span> SLI HomeKey. All rights reserved.</div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script>$("#yr").textContent=new Date().getFullYear();initNav();</script>
+
+</body>
+</html>

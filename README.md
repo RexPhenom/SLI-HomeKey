@@ -12,9 +12,22 @@ This repository holds the public website, the craftsmen pages and the admin pane
 * "Start my build" request form with spam protection (hidden honeypot field, a one minute browser throttle, and server side length and status checks)
 * Floating banner, top bar and bottom bar, all managed from the admin
 * Floating WhatsApp button, back to top button and a scroll progress bar
-* Animations: staggered hero entrance, shimmering gold text, bouncing craft messages, card shine and 3D tilt, tap ripples, pulsing buttons, count up numbers and scroll reveals (all switched off for visitors who ask their device for reduced motion)
+* Animations: staggered hero entrance, shimmering gold text, bouncing craft messages, card shine and 3D tilt, tap ripples, pulsing buttons, count up numbers and scroll reveals (these deliberately ignore the reduced motion device setting so every visitor sees them)
 * Built for phones first: single column layout, swipeable stage filters, 44 pixel touch targets, 16 pixel form text so phones do not zoom, safe area support for notched screens, and compact floating banners that hide while a visitor types in the form
 * Every section, banner and button is present on mobile, nothing is hidden
+
+**Client portal (`client.html`)**
+* Clients create an account (name, email, WhatsApp, country, password) or sign in, with password reset
+* A four step request wizard: choose a building type, tick the crafts with picture cards (pre selected for that building), add site details, review and send
+* "My requests" shows each request reference, status timeline (received, contacted, quoted, building, completed), chosen crafts and a WhatsApp link
+* Row Level Security means a client can only read their own requests
+
+**Building types**
+* Bungalow, Story Building, Duplex, Mansion, Block of Flats, Terrace Houses, Commercial Building and Fence & Gate Only, all active, each with its own recommended crafts
+* 58 crafts cover everything from the land survey to furniture, fence and handover
+* Every craft and building has a drawn picture in `assets/crafts` and `assets/buildings` (made by `tools/make_art.py`). An uploaded photo always replaces the drawing.
+
+**Legal pages**: `privacy.html` and `terms.html` are drafts and must be reviewed by a lawyer.
 
 **Craft pages (`craft.html?c=<slug>`)**
 * Searchable, sortable, paginated list of craftsmen for one craft (built for 100+ per craft)
@@ -26,7 +39,8 @@ This repository holds the public website, the craftsmen pages and the admin pane
 * Craftsmen: add, edit, hide, delete, bulk add up to 500 at once, private phone and notes
 * Packages: edit name, tagline and what is included
 * Banners: choose position, schedule start and end dates
-* Requests: view every client request, change status, add private notes
+* Building types: add, edit, hide, and tick the crafts each one includes
+* Requests: view every client request with reference, building type and crafts, change status, add private notes
 
 ## Project structure
 
@@ -82,7 +96,7 @@ Never put a Supabase `service_role` key in this repository.
 ## Roadmap
 
 * PalmPay payments per build stage
-* Client accounts with a progress dashboard and photo or video updates per stage
+* Photo or video updates per stage inside the client portal
 * Craftsman self registration with admin approval
 * Email or WhatsApp alerts for new requests
 

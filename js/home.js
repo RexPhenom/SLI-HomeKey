@@ -5,6 +5,17 @@
   const phaseLabel = Object.fromEntries(HK.PHASES.map(p => [p.key, p.label]));
   let crafts = [], counts = {}, filter = "all";
 
+  sb.from("hk_building_types").select("slug,name,floors,description,image_url").eq("is_active", true).order("sort_order").then(function (r) {
+    const g = clear($("#bgrid"));
+    (r.data || []).forEach(function (b, i) {
+      const src = artFor(b, "building");
+      g.append(h("a", { class: "bcard reveal", href: "client.html", style: { "--d": Math.min(i * 0.07, 0.5) + "s" }, "aria-label": "Request a " + b.name },
+        src ? h("img", { src: src, alt: "", loading: "lazy" }) : null,
+        h("div", { class: "bb" }, h("small", { text: b.floors || "" }), h("h3", { text: b.name }), h("p", { text: b.description || "" }), h("span", { class: "go", text: "Request this →" }))));
+    });
+    initReveal();
+  });
+
   const [cr, pk, ct] = await Promise.all([
     sb.from("hk_crafts").select("*").order("sort_order").order("name"),
     sb.from("hk_packages").select("*").order("sort_order"),
@@ -40,13 +51,13 @@
     if (!list.length) { grid.append(h("div", { class: "empty", text: "No crafts here yet." })); return; }
     list.forEach((c, i) => {
       const n = counts[c.id] || 0;
-      const img = safeImg(c.image_url);
+      const img = artFor(c);
       const card = h("a", {
         class: "craft reveal" + (img ? " has-img" : ""), href: "craft.html?c=" + encodeURIComponent(c.slug),
         "aria-label": "Open " + c.name + " craftsmen", style: { "--d": Math.min(i * 0.04, 0.5) + "s", "--i": String(i % 8) }
       },
         h("div", { class: "craft-art" },
-          img ? h("img", { src: img, alt: "", loading: "lazy" }) : null,
+          img ? h("img", { src: img, alt: "", loading: "lazy", onerror: function () { this.remove(); card.classList.remove("has-img"); } }) : null,
           h("div", { class: "ico", text: c.icon || "🛠️" })),
         h("span", { class: "num", text: String(crafts.indexOf(c) + 1).padStart(2, "0") }),
         h("span", { class: "tag", text: phaseLabel[c.phase] || c.phase }),

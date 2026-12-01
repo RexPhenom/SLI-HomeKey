@@ -123,3 +123,54 @@ create policy hk_media_admin_delete on storage.objects for delete to authenticat
 
 -- Make someone an admin (they must first create an account on the admin page):
 -- insert into public.hk_admins (user_id) values ('<their auth user id>');
+
+-- ===== Client portal and building types =====
+
+-- 1. Client owned requests
+create sequence if not exists public.hk_request_seq;
+alter table public.hk_requests
+  add column if not exists user_id uuid references auth.users(id) on delete set null,
+  add column if not exists building_type text check (char_length(building_type) <= 60),
+  add column if not exists crafts text[] not null default '{}' check (cardinality(crafts) <= 80),
+  add column if not exists ref text not null default ('HK-' || to_char(now(),'YYMM') || '-' || lpad(nextval('public.hk_request_seq')::text,4,'0'));
+create unique index if not exists hk_requests_ref_key on public.hk_requests (ref);
+create index if not exists hk_requests_user_idx on public.hk_requests (user_id, created_at desc);
+grant usage on sequence public.hk_request_seq to anon, authenticated;
+grant insert (building_type, crafts) on public.hk_requests to anon, authenticated;
+grant insert (user_id) on public.hk_requests to authenticated;
+
+drop policy if exists hk_requests_public_insert on public.hk_requests;
+create policy hk_requests_public_insert on public.hk_requests for insert to anon, authenticated
+  with check (status = 'new' and admin_note is null and (user_id is null or user_id = (select auth.uid())));
+drop policy if exists hk_requests_own_read on public.hk_requests;
+create policy hk_requests_own_read on public.hk_requests for select to authenticated using (user_id = (select auth.uid()));
+
+-- 2. Building types
+create table if not exists public.hk_building_types (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 80),
+  slug text not null unique,
+  floors text check (char_length(floors) <= 60),
+  description text check (char_length(description) <= 500),
+  image_url text,
+  sort_order int not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.hk_building_crafts (
+  building_id uuid not null references public.hk_building_types(id) on delete cascade,
+  craft_id uuid not null references public.hk_crafts(id) on delete cascade,
+  primary key (building_id, craft_id)
+);
+create index if not exists hk_building_crafts_craft_idx on public.hk_building_crafts (craft_id);
+alter table public.hk_building_types enable row level security;
+alter table public.hk_building_crafts enable row level security;
+create policy hk_building_types_public_read on public.hk_building_types for select to anon, authenticated using (is_active);
+create policy hk_building_types_admin_all on public.hk_building_types for all to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+create policy hk_building_crafts_public_read on public.hk_building_crafts for select to anon, authenticated using (true);
+create policy hk_building_crafts_admin_all on public.hk_building_crafts for all to authenticated using (public.hk_is_admin()) with check (public.hk_is_admin());
+grant select on public.hk_building_types, public.hk_building_crafts to anon, authenticated;
+grant insert, update, delete on public.hk_building_types, public.hk_building_crafts to authenticated;
+
+
+-- Seed data (58 crafts, 8 building types, craft links) is generated from tools/data.py

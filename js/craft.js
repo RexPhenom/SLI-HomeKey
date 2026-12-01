@@ -18,9 +18,9 @@
   craft = data;
   document.title = craft.name + " — SLI HomeKey";
   $("#crumb").textContent = craft.name;
-  const img = safeImg(craft.image_url);
+  const img = artFor(craft);
   clear($("#ph")).append(
-    h("div", { class: "ico", style: img ? { backgroundImage: "url('" + img + "')", backgroundSize: "cover", backgroundPosition: "center", fontSize: "0" } : null, text: img ? "" : (craft.icon || "🛠️") }),
+    h("div", { class: "ico", style: img ? { backgroundImage: "url('" + img + "')", backgroundSize: "230%", backgroundPosition: "50% 22%", fontSize: "0" } : null, text: img ? "" : (craft.icon || "🛠️") }),
     h("div", null,
       h("span", { class: "eyebrow", text: phaseLabel[craft.phase] || craft.phase }),
       h("h1", { text: craft.name }),

@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/client.css">
 </head>
 <body>
 
@@ -23,9 +24,11 @@
     <button id="navToggle" aria-label="Menu" aria-expanded="false">☰</button>
     <nav id="nav">
       <a href="#how">How it works</a>
+      <a href="#buildings">Building types</a>
       <a href="#crafts">Crafts</a>
       <a href="#packages">Packages</a>
-      <a class="btn btn-gold btn-sm" href="#request">Start my build</a>
+      <a href="client.html?mode=in">Sign in</a>
+      <a class="btn btn-gold btn-sm" href="client.html">Create account</a>
     </nav>
   </div>
 </header>
@@ -43,7 +46,7 @@
         <h1>Build your home in Nigeria. <span class="gold">Pay, then get your key.</span></h1>
         <p class="lead">Living abroad? We manage your entire build with verified craftsmen — from the first survey to furniture and fence. You pay in stages, watch every stage, and receive your house key.</p>
         <div class="hero-cta">
-          <a class="btn btn-gold pulse" href="#request">Start my build →</a>
+          <a class="btn btn-gold pulse" href="client.html">Create my account →</a>
           <a class="btn btn-ghost" href="#crafts">Meet the craftsmen</a>
         </div>
         <div class="hero-stats">
@@ -71,6 +74,17 @@
         <div class="step reveal" style="--d:.25s"><div class="n">3</div><h3>Pay stage by stage</h3><p>Each stage is paid when it is due, and you see photos and videos as it is done.</p></div>
         <div class="step reveal" style="--d:.35s"><div class="n">4</div><h3>Receive your key</h3><p>We clean, inspect, fix every snag, then hand over your house key.</p></div>
       </div>
+    </div>
+  </section>
+
+  <section id="buildings" class="bsec">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">What we build</span>
+        <h2>Choose your <span class="gold">building type</span></h2>
+        <p>From a simple bungalow to a full mansion. Pick the type, and we line up every craft it needs.</p>
+      </div>
+      <div class="bgrid" id="bgrid"></div>
     </div>
   </section>
 
@@ -102,6 +116,7 @@
       <div class="sec-head reveal">
         <span class="eyebrow">Start my build</span>
         <h2>Tell us about <span class="gold">your home</span></h2>
+        <p>Want to pick your building type and crafts with pictures and track your request? <a href="client.html" style="color:var(--gold);text-decoration:underline">Create a free client account</a>.</p>
         <p>We reply on WhatsApp or email with a plan and a quote. No payment is taken on this form.</p>
       </div>
       <div class="form-card reveal" id="formCard">
@@ -131,8 +146,8 @@
       <a class="brand" href="#top"><img src="assets/brand.png" alt="" width="46" height="46"><span>SLI <span class="gold">HomeKey</span></span></a>
       <p style="margin-top:1rem;max-width:22rem">Your Smart Home Solution. We manage your home build in Nigeria from foundation to key.</p>
     </div>
-    <div><h4>Explore</h4><a href="#how">How it works</a><a href="#crafts">Crafts</a><a href="#packages">Packages</a><a href="#request">Start my build</a></div>
-    <div><h4>Company</h4><a href="admin.html">Staff login</a></div>
+    <div><h4>Explore</h4><a href="#how">How it works</a><a href="#crafts">Crafts</a><a href="#buildings">Building types</a><a href="#packages">Packages</a><a href="#request">Start my build</a></div>
+    <div><h4>Company</h4><a href="client.html">Client portal</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="admin.html">Staff login</a></div>
     <div class="copy">© <span id="yr"></span> SLI HomeKey. All rights reserved.</div>
   </div>
 </footer>

@@ -164,11 +164,11 @@
     });
     drawTabs(); loadCrafts().then(route);
   }
-  var TABS = [["crafts", "Crafts"], ["men", "Craftsmen"], ["pkgs", "Packages"], ["banners", "Banners"], ["reqs", "Requests"]];
+  var TABS = [["crafts", "Crafts"], ["men", "Craftsmen"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["reqs", "Requests"]];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
   }
-  function route() { ({ crafts: paneCrafts, men: paneMen, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
+  function route() { ({ crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -220,7 +220,7 @@
   function paneCrafts() {
     $("#pane").innerHTML = '<div class="bar"><button class="btn btn-gold btn-sm" id="addC">+ Add craft</button></div><div class="rows">' +
       S.crafts.map(function (c) {
-        var img = safeUrl(c.image_url);
+        var img = safeUrl(c.image_url) || (/^[a-z0-9-]+$/.test(c.slug || "") ? "assets/crafts/" + c.slug + ".svg" : "");
         return '<div class="row' + (c.is_active ? "" : " off") + '"><div class="ico"' + (img ? ' style="background-image:url(\'' + esc(encodeURI(img)) + '\')"' : "") + ">" + (img ? "" : esc(c.icon || "🔨")) + "</div>" +
           '<div class="grow"><b>' + esc(c.name) + (c.is_active ? "" : '<span class="badge">hidden</span>') + "</b><small>" + esc(phaseName(c.phase)) + " · " + (S.counts[c.id] || 0) + " craftsmen · order " + c.sort_order + "</small></div>" +
           '<div class="acts"><button class="btn btn-ghost btn-sm" data-edit="' + c.id + '">Edit</button><button class="btn btn-ghost btn-sm" data-men="' + c.id + '">Craftsmen</button></div></div>';
@@ -425,13 +425,87 @@
   }
 
   /* ---------- requests pane ---------- */
+  /* ---------- building types ---------- */
+  function loadBtypes() {
+    return Promise.all([
+      sb.from("hk_building_types").select("*").order("sort_order"),
+      sb.from("hk_building_crafts").select("building_id,craft_id")
+    ]).then(function (r) {
+      if (r[0].error) throw r[0].error;
+      if (r[1].error) throw r[1].error;
+      S.btypes = r[0].data || []; S.blinks = r[1].data || [];
+    });
+  }
+  function paneBtypes() {
+    $("#pane").innerHTML = '<div class="bar"><button class="btn btn-gold btn-sm" id="addB">+ Add building type</button></div><div class="rows" id="brows"><p class="empty">Loading…</p></div>';
+    $("#addB").onclick = function () { btypeForm(); };
+    loadBtypes().then(function () {
+      $("#brows").innerHTML = S.btypes.length ? S.btypes.map(function (b) {
+        var n = S.blinks.filter(function (l) { return l.building_id === b.id; }).length;
+        return '<div class="row"><div class="grow"><b>' + esc(b.name) + '</b> <small style="color:var(--muted)">' + esc(b.floors || "") + " · " + n + " crafts</small></div>" +
+          '<span class="tag ' + (b.is_active ? "on" : "off") + '">' + (b.is_active ? "Active" : "Hidden") + '</span><button class="btn btn-ghost btn-sm" data-edit="' + b.id + '">Edit</button></div>';
+      }).join("") : '<p class="empty">No building types yet.</p>';
+      $("#brows").onclick = function (e) {
+        var b = e.target.closest("[data-edit]"); if (!b) return;
+        btypeForm(S.btypes.filter(function (x) { return x.id === b.dataset.edit; })[0]);
+      };
+    }).catch(fail);
+  }
+  function btypeForm(b) {
+    var isNew = !b;
+    b = b || { sort_order: (S.btypes && S.btypes.length ? Math.max.apply(null, S.btypes.map(function (x) { return x.sort_order; })) + 1 : 1), is_active: true };
+    var sel = {}; (S.blinks || []).forEach(function (l) { if (b.id && l.building_id === b.id) sel[l.craft_id] = true; });
+    var groups = PHASES.map(function (p) {
+      var list = S.crafts.filter(function (c) { return c.phase === p[0]; });
+      if (!list.length) return "";
+      return '<div class="field full"><label>' + esc(p[1]) + '</label><div style="display:flex;flex-wrap:wrap;gap:.4rem .9rem">' + list.map(function (c) {
+        return '<label style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" class="bc" value="' + c.id + '"' + (sel[c.id] ? " checked" : "") + "> " + esc(c.name) + "</label>";
+      }).join("") + "</div></div>";
+    }).join("");
+    var html = "<h3 style='margin-bottom:1rem'>" + (isNew ? "Add building type" : "Edit " + esc(b.name)) + '</h3><form id="bf"><div class="form-grid">' +
+      '<div class="field"><label>Name</label><input id="b_name" required maxlength="60" value="' + esc(b.name || "") + '"></div>' +
+      '<div class="field"><label>Floors label</label><input id="b_floors" maxlength="60" value="' + esc(b.floors || "") + '"></div>' +
+      '<div class="field full"><label>Description</label><textarea id="b_desc" maxlength="400">' + esc(b.description || "") + "</textarea></div>" +
+      '<div class="field"><label>Sort order</label><input id="b_sort" type="number" value="' + esc(b.sort_order) + '"></div>' +
+      '<div class="field check"><label>Active</label><input id="b_act" type="checkbox"' + (b.is_active ? " checked" : "") + "></div>" +
+      '<div class="field full"><label>Photo (optional, replaces the drawn picture)</label><input id="b_photo" type="file" accept="image/jpeg,image/png,image/webp"></div>' +
+      '<div class="field full"><label>Crafts included by default</label></div>' + groups +
+      '</div><div style="margin-top:1.2rem;display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn btn-gold" id="b_save" type="submit">Save</button>' + (isNew ? "" : '<button class="btn btn-danger" id="b_del" type="button">Delete</button>') + "</div></form>";
+    openModal(html);
+    $("#bf").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = $("#b_name").value.trim(); if (!name) return;
+      var ids = Array.prototype.map.call(document.querySelectorAll("#bf .bc:checked"), function (x) { return x.value; });
+      var btn = $("#b_save"); btn.disabled = true;
+      uploadImage($("#b_photo").files[0] || null, "buildings").then(function (url) {
+        var row = { name: name, floors: $("#b_floors").value.trim() || null, description: $("#b_desc").value.trim() || null, sort_order: Number($("#b_sort").value) || 0, is_active: $("#b_act").checked };
+        if (url) row.image_url = url;
+        if (isNew) row.slug = slugify(name);
+        var q = isNew ? sb.from("hk_building_types").insert(row).select("id").single() : sb.from("hk_building_types").update(row).eq("id", b.id).select("id").single();
+        return q.then(unwrap);
+      }).then(function (r) {
+        var id = r.data.id;
+        return sb.from("hk_building_crafts").delete().eq("building_id", id).then(unwrap).then(function () {
+          return ids.length ? sb.from("hk_building_crafts").insert(ids.map(function (cid) { return { building_id: id, craft_id: cid }; })).then(unwrap) : null;
+        });
+      }).then(function () { closeModal(); toast("Saved"); paneBtypes(); }).catch(function (err) { btn.disabled = false; fail(err); });
+    });
+    if (!isNew) $("#b_del").onclick = function () {
+      if (!confirm("Delete this building type?")) return;
+      sb.from("hk_building_types").delete().eq("id", b.id).then(unwrap).then(function () { closeModal(); toast("Deleted"); paneBtypes(); }).catch(fail);
+    };
+  }
+
   function paneReqs() {
     $("#pane").innerHTML = '<div class="rows" id="qrows"><p class="empty">Loading…</p></div><div class="pager" id="qpager"></div>';
-    sb.from("hk_requests").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(S.rPage * RPAGE, S.rPage * RPAGE + RPAGE - 1).then(function (r) {
+    (S.btypes ? Promise.resolve() : loadBtypes()).catch(function () {}).then(function () { return sb.from("hk_requests").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(S.rPage * RPAGE, S.rPage * RPAGE + RPAGE - 1); }).then(function (r) {
       if (r.error) return fail(r.error);
       $("#qrows").innerHTML = r.data.length ? r.data.map(function (q) {
         var wa = q.whatsapp ? String(q.whatsapp).replace(/\D/g, "") : "";
-        var dl = [["Email", '<a href="mailto:' + esc(q.email) + '" style="color:var(--gold)">' + esc(q.email) + "</a>"],
+        var cn = {}; S.crafts.forEach(function (c) { cn[c.slug] = c.name; });
+        var bt = (S.btypes || []).filter(function (b) { return b.slug === q.building_type; })[0];
+        var dl = [["Ref", esc(q.ref)], ["Building", esc(bt ? bt.name : q.building_type)], ["Account", q.user_id ? "Signed in client" : "Guest form"],
+          ["Crafts", (q.crafts || []).length ? esc((q.crafts || []).map(function (x) { return cn[x] || x; }).join(", ")) : ""], ["Email", '<a href="mailto:' + esc(q.email) + '" style="color:var(--gold)">' + esc(q.email) + "</a>"],
           ["WhatsApp", wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener" style="color:var(--gold)">' + esc(q.whatsapp) + "</a>" : ""],
           ["Country", esc(q.country)], ["Package", esc(q.package)], ["Plot", esc(q.site_location)], ["Budget", esc(q.budget)], ["Details", esc(q.details).replace(/\n/g, "<br>")]]
           .filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("");

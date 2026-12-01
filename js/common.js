@@ -36,6 +36,13 @@
   window.safeImg = function (u) {
     try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch { return ""; }
   };
+  // Picture for a craft or building type: uploaded https image first, else the bundled illustration
+  window.artFor = function (row, kind) {
+    const u = safeImg(row && row.image_url);
+    if (u) return u;
+    const s = row && row.slug;
+    return s && /^[a-z0-9-]+$/.test(s) ? "assets/" + (kind === "building" ? "buildings" : "crafts") + "/" + s + ".svg" : "";
+  };
   window.initials = (n) => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join("");
   window.slugify = (s) => (s || "").toLowerCase().trim().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   window.stars = function (r) {
@@ -64,8 +71,7 @@
 
   // Count-up numbers
   window.countUp = function (el, to) {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || !to) { el.textContent = to; return; }
+    if (!to) { el.textContent = to; return; }
     const t0 = performance.now(), dur = 1200;
     (function tick(t) {
       const p = Math.min(1, (t - t0) / dur);
@@ -144,13 +150,13 @@
     update();
     document.addEventListener("pointerdown", (e) => {
       const t = e.target.closest(".btn, .chip, .craft");
-      if (!t || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!t) return;
       const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height);
       const rp = h("span", { class: "ripple", style: { width: d + "px", height: d + "px", left: (e.clientX - r.left - d / 2) + "px", top: (e.clientY - r.top - d / 2) + "px" } });
       t.append(rp); setTimeout(() => rp.remove(), 700);
     }, { passive: true });
     // Gentle 3D tilt on cards for mouse users
-    if (matchMedia("(hover: hover)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (matchMedia("(hover: hover)").matches) {
       document.addEventListener("pointermove", (e) => {
         const c = e.target.closest && e.target.closest(".craft, .pkg");
         $$(".tilting").forEach(x => { if (x !== c) { x.classList.remove("tilting"); x.style.transform = ""; } });
