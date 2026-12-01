@@ -86,7 +86,7 @@
   /* ---------- auth ---------- */
   function viewLogin(msg) {
     $("#app").innerHTML = '<div class="login"><img src="assets/brand.png" alt=""><h2>Admin sign in</h2>' +
-      '<p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">Use the same email and password as your CDS Editorial admin login.</p><form id="lf">' +
+      '<p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">Sign in with your admin email and password. If you cannot remember it, tap Forgot password and open the email link on this same website address.</p><form id="lf">' +
       '<div class="field"><label for="le">Email</label><input id="le" type="email" required autocomplete="username"></div>' +
       '<div class="field"><label for="lp">Password</label><input id="lp" type="password" required minlength="6" autocomplete="current-password"></div>' +
       '<button class="btn btn-gold" id="lb" type="submit">Sign in</button>' +
@@ -155,10 +155,23 @@
   /* ---------- shell ---------- */
   function viewApp() {
     $("#app").innerHTML = '<div class="ad-wrap"><div class="ad-top"><div class="brand"><img src="assets/brand.png" alt=""><span>SLI <span class="gold">HomeKey</span> Admin</span></div>' +
-      '<div style="display:flex;gap:.5rem"><a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">View site</a><button class="btn btn-ghost btn-sm" id="out">Sign out</button></div></div>' +
+      '<div style="display:flex;gap:.5rem"><a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">View site</a><button class="btn btn-ghost btn-sm" id="pw">Change password</button><button class="btn btn-ghost btn-sm" id="out">Sign out</button></div></div>' +
       '<div class="kpis" id="kpis"></div>' +
       '<div class="ad-tabs" id="tabs"></div><div id="pane"></div></div>';
     $("#out").onclick = function () { sb.auth.signOut().then(function () { viewLogin(); }); };
+    $("#pw").onclick = function () {
+      openModal("<h3 style='margin-bottom:1rem'>Change password</h3><form id=\"pf\"><div class=\"field\"><label for=\"p1\">New password (8 characters or more)</label><input id=\"p1\" type=\"password\" minlength=\"8\" required autocomplete=\"new-password\"></div>" +
+        "<div class=\"field\"><label for=\"p2\">Repeat new password</label><input id=\"p2\" type=\"password\" minlength=\"8\" required autocomplete=\"new-password\"></div><button class=\"btn btn-gold\" id=\"psave\" type=\"submit\">Save password</button></form>");
+      $("#pf").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if ($("#p1").value !== $("#p2").value) return toast("The two passwords do not match", true);
+        $("#psave").disabled = true;
+        sb.auth.updateUser({ password: $("#p1").value }).then(function (r) {
+          if (r.error) { $("#psave").disabled = false; return fail(r.error); }
+          closeModal(); toast("Password changed");
+        });
+      });
+    };
     $("#tabs").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.t; drawTabs(); route();
     });
