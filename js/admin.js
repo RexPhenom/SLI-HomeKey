@@ -282,7 +282,7 @@
       $("#mrows").onclick = function (e) {
         var b = e.target.closest("[data-edit]"); if (!b) return;
         var m = r.data.filter(function (x) { return x.id === b.dataset.edit; })[0];
-        sb.from("hk_craftsmen_private").select("phone,id_note").eq("craftsman_id", m.id).maybeSingle().then(function (p) { manForm(m, p.data || {}); });
+        sb.from("hk_craftsmen_private").select("phone,email,source,id_note").eq("craftsman_id", m.id).maybeSingle().then(function (p) { manForm(m, p.data || {}); });
       };
     });
   }
@@ -301,6 +301,8 @@
         { name: "is_verified", label: "Verified", type: "checkbox", value: m.is_verified },
         { name: "is_active", label: "Show on website", type: "checkbox", value: m.is_active },
         { name: "bio", label: "Short bio", type: "textarea", full: true, value: m.bio },
+        { name: "email", label: "Email (private)", type: "email", value: priv.email, hint: "Never shown to the public" },
+        { name: "source", label: "Where this contact came from", value: priv.source, full: true },
         { name: "id_note", label: "Private note (ID checked, referee, etc.)", type: "textarea", full: true, value: priv.id_note, hint: "Never shown to the public" },
         { name: "photo", label: "Photo (optional)", type: "file", full: true, value: m.photo_url }
       ],
@@ -316,7 +318,7 @@
           var id = isNew ? crypto.randomUUID() : m.id;
           var save = isNew ? sb.from("hk_craftsmen").insert(Object.assign({ id: id }, row)) : sb.from("hk_craftsmen").update(row).eq("id", id);
           return save.then(unwrap).then(function () {
-            return sb.from("hk_craftsmen_private").upsert({ craftsman_id: id, phone: v.phone || null, id_note: v.id_note || null }).then(unwrap);
+            return sb.from("hk_craftsmen_private").upsert({ craftsman_id: id, phone: v.phone || null, email: v.email || null, source: v.source || null, id_note: v.id_note || null }).then(unwrap);
           });
         }).then(function () { toast("Saved"); return loadCrafts(); }).then(drawMen);
       },
