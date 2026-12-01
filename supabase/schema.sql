@@ -174,3 +174,19 @@ grant insert, update, delete on public.hk_building_types, public.hk_building_cra
 
 
 -- Seed data (58 crafts, 8 building types, craft links) is generated from tools/data.py
+
+-- ===== Craftsmen privacy: only admins read craftsmen; crafts need a signed in client =====
+drop policy if exists hk_craftsmen_public_read on public.hk_craftsmen;
+revoke all on public.hk_craftsmen, public.hk_craftsmen_private from anon;
+drop policy if exists hk_crafts_public_read on public.hk_crafts;
+create policy hk_crafts_member_read on public.hk_crafts for select to authenticated using (is_active);
+revoke select on public.hk_crafts from anon;
+drop policy if exists hk_building_crafts_public_read on public.hk_building_crafts;
+create policy hk_building_crafts_member_read on public.hk_building_crafts for select to authenticated using (true);
+revoke select on public.hk_building_crafts from anon;
+create or replace function public.hk_craft_counts()
+returns table(craft_id uuid, total bigint)
+language sql stable security definer set search_path = ''
+as $$ select m.craft_id, count(*)::bigint from public.hk_craftsmen m where m.is_active and (select auth.uid()) is not null group by m.craft_id $$;
+revoke execute on function public.hk_craft_counts() from public, anon;
+grant execute on function public.hk_craft_counts() to authenticated;

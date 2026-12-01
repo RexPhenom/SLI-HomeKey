@@ -29,10 +29,9 @@ This repository holds the public website, the craftsmen pages and the admin pane
 
 **Legal pages**: `privacy.html` and `terms.html` are drafts and must be reviewed by a lawyer.
 
-**Craft pages (`craft.html?c=<slug>`)**
-* Searchable, sortable, paginated list of craftsmen for one craft (built for 100+ per craft)
-* Verified only filter, ratings, years of experience
-* "Use this craftsman" pre fills the request form
+**Craftsmen privacy**
+* Craftsmen are visible to the admin only. Neither guests nor clients can read the craftsmen table or their details.
+* Guests see a locked crafts section with a sign up prompt. Signed in clients see every craft and how many craftsmen are available for it, and nothing more.
 
 **Admin panel (`admin.html`)**
 * Crafts: add, edit, reorder, hide or delete, with photo upload
@@ -46,14 +45,13 @@ This repository holds the public website, the craftsmen pages and the admin pane
 
 ```
 index.html          Home page
-craft.html          Craftsmen list for one craft
 admin.html          Admin panel (not indexed by search engines)
 css/style.css       Public site styles
 css/admin.css       Admin styles
 js/config.js        Supabase URL, publishable key, WhatsApp number, build stages
 js/common.js        Shared helpers, safe DOM builder, banners, animations
 js/home.js          Home page logic
-js/craft.js         Craft page logic
+js/client.js        Client portal logic
 js/admin.js         Admin panel logic
 assets/             Logo and icons
 supabase/schema.sql Reference copy of the database, security rules and storage
@@ -73,8 +71,8 @@ Never put a Supabase `service_role` key in this repository.
 
 ## Security model
 
-* Row Level Security is on for every table. The public can read only active crafts, craftsmen, packages and live banners.
-* The public can only insert into `hk_requests`, limited to the form columns with status fixed to `new`. Requests can never be read back by visitors.
+* Row Level Security is on for every table. Guests can read only active building types, packages and live banners. Signed in clients can also read active crafts and per craft counts (through a restricted function). Only admins can read craftsmen.
+* The public can only insert into `hk_requests`, limited to the form columns with status fixed to `new`. Clients can read back only their own requests.
 * Craftsmen phone numbers and private notes are stored in a separate table (`hk_craftsmen_private`) that only admins can read.
 * Admin access requires a Supabase login plus a row in `hk_admins`. Signing up alone grants nothing.
 * All database text is written into the page with `textContent`, and links from the database are checked to allow only http, https, mailto, tel and in page anchors, so stored text cannot inject scripts.

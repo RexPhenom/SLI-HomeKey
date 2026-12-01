@@ -25,14 +25,16 @@
   /* ---------- catalog ---------- */
   async function loadCatalog() {
     if (catalog) return catalog;
-    const [b, c, l, p] = await Promise.all([
+    const [b, c, l, p, ct] = await Promise.all([
       sb.from("hk_building_types").select("id,slug,name,floors,description,image_url,sort_order").eq("is_active", true).order("sort_order"),
       sb.from("hk_crafts").select("id,slug,name,phase,icon,image_url,description,sort_order").eq("is_active", true).order("sort_order"),
       sb.from("hk_building_crafts").select("building_id,craft_id"),
-      sb.from("hk_packages").select("slug,name,tagline").eq("is_active", true).order("sort_order")
+      sb.from("hk_packages").select("slug,name,tagline").eq("is_active", true).order("sort_order"),
+      sb.rpc("hk_craft_counts")
     ]);
     if (b.error || c.error || l.error) throw (b.error || c.error || l.error);
     catalog = { buildings: b.data || [], crafts: c.data || [], links: l.data || [], packages: p.data || [] };
+    catalog.counts = {}; (ct.data || []).forEach(r => { catalog.counts[r.craft_id] = Number(r.total); });
     catalog.craftById = Object.fromEntries(catalog.crafts.map(x => [x.id, x]));
     catalog.craftBySlug = Object.fromEntries(catalog.crafts.map(x => [x.slug, x]));
     catalog.buildBySlug = Object.fromEntries(catalog.buildings.map(x => [x.slug, x]));
@@ -149,7 +151,7 @@
     return h("button", { type: "button", class: "pick" + (selected ? " sel" : "") + (small ? " small" : ""), "aria-pressed": selected ? "true" : "false", onclick },
       src ? h("img", { src, alt: "", loading: "lazy", onerror: function () { this.remove(); } }) : null,
       h("span", { class: "tick", text: "✓" }),
-      h("div", { class: "pb" }, row.floors ? h("small", { text: row.floors }) : null, h("h4", { text: row.name }), !small && row.description ? h("p", { text: row.description }) : null));
+      h("div", { class: "pb" }, row.floors ? h("small", { text: row.floors }) : null, h("h4", { text: row.name }), small && kind === "craft" ? h("p", { text: (catalog.counts[row.id] ? catalog.counts[row.id] + " available" : "Matched on request") }) : null, !small && row.description ? h("p", { text: row.description }) : null));
   }
   function viewWiz() {
     const wrap = h("div", { class: "reveal in" }, stepper());

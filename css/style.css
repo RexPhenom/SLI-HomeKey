@@ -317,3 +317,4 @@ footer a:hover{color:var(--gold)}
   .wa-fab b{font-size:.82rem}
 }
 /* Motion is always on by design: the site intentionally ignores prefers-reduced-motion. */
+[hidden]{display:none!important}

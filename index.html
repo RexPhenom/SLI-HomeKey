@@ -47,11 +47,12 @@
         <p class="lead">Living abroad? We manage your entire build with verified craftsmen — from the first survey to furniture and fence. You pay in stages, watch every stage, and receive your house key.</p>
         <div class="hero-cta">
           <a class="btn btn-gold pulse" href="client.html">Create my account →</a>
-          <a class="btn btn-ghost" href="#crafts">Meet the craftsmen</a>
+          <a class="btn btn-ghost" href="#crafts">Explore the crafts</a>
         </div>
         <div class="hero-stats">
-          <div><b class="gold" id="stCrafts">0</b><small>Crafts covered</small></div>
-          <div><b class="gold" id="stMen">0</b><small>Craftsmen listed</small></div>
+          <div id="statCrafts"><b class="gold" id="stCrafts">0</b><small>Crafts covered</small></div>
+          <div id="statMen"><b class="gold" id="stMen">0</b><small>Craftsmen listed</small></div>
+          <div id="statLock" hidden><b class="gold">8</b><small>Building types</small></div>
           <div><b class="gold">7</b><small>Build stages</small></div>
         </div>
       </div>
@@ -92,8 +93,8 @@
     <div class="wrap">
       <div class="sec-head reveal">
         <span class="eyebrow">Every craft, one place</span>
-        <h2>The craftsmen who <span class="gold">build your home</span></h2>
-        <p>Open any craft to see the verified craftsmen listed for it.</p>
+        <h2 id="craftsHead">The craftsmen who <span class="gold">build your home</span></h2>
+        <p id="craftsSub">Every craft your home needs, with the number of verified craftsmen ready for each. SLI HomeKey manages and assigns them for you.</p>
       </div>
       <div class="chips" id="chips" role="tablist"></div>
       <div class="craft-grid" id="craftGrid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
