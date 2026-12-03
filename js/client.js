@@ -270,7 +270,7 @@
           h("b", { text: phaseLabel[x.phase] || x.phase }), h("span", { text: stText[x.status] || x.status })))),
         h("h4", { class: "build-sub", text: "Completed craft work" }),
         mine.length ? h("div", { class: "work-grid" }, mine.map(w => h("div", { class: "work" },
-          h("b", { text: w.craft }), h("small", { text: (phaseLabel[w.phase] || "") + (w.approved_at ? " · approved " + new Date(w.approved_at).toLocaleDateString() : "") }),
+          h("b", { text: w.craft }), h("small", { class: "by-sli", text: "Done by SLI HomeKey" }), h("small", { text: (phaseLabel[w.phase] || "") + (w.approved_at ? " · approved " + new Date(w.approved_at).toLocaleDateString() : "") }),
           w.note ? h("p", { text: w.note }) : null,
           (w.photos || []).length ? h("div", { class: "work-photos" }, w.photos.map(ph => { const u = safeImg(ph.url); return u ? h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: ph.caption || w.craft + " finished work", loading: "lazy" })) : null; })) : null)))
         : h("p", { class: "note", text: "Finished and checked craft work will appear here once we have inspected and approved it on site." })));
