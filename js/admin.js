@@ -1054,11 +1054,13 @@
       title: c ? "Message to " + (c.full_name || c.email) : "New message", saveLabel: "Send", fields: [
         { name: "client_id", label: "Send to", type: "select", full: true, options: opts, value: c ? c.id : "" },
         { name: "title", label: "Title *", required: true, full: true, hint: "Shown at the top of their portal. Never include craftsman names or contacts." },
-        { name: "body", label: "Message", type: "textarea", full: true }
+        { name: "body", label: "Message", type: "textarea", full: true },
+        { name: "mail", label: "Also send by email (single client only)", type: "checkbox", value: true }
       ],
       onSave: function (v) {
         if (v.title.length < 2) throw new Error("Write a title");
         return sb.from("hk_client_messages").insert({ client_id: v.client_id || null, title: v.title, body: v.body || null }).then(unwrap)
+          .then(function () { return v.mail && v.client_id ? emailClient(v.client_id, v.title, v.body, null).then(function (ok) { if (!ok) toast("Saved in the portal. Email was not sent: check Resend setup", true); }) : null; })
           .then(function () { return logAct(null, v.client_id ? "Message sent" : "Broadcast sent", v.title); }).then(function () { toast("Sent"); if (S.tab === "msgs") paneMessages(); });
       }
     });
@@ -1170,10 +1172,16 @@
      ===================================================================== */
   var STD_CHECKLIST = ["Land ownership documents received", "Plot survey completed", "Soil test done", "Building plan approved", "Signed building agreement", "First stage payment received", "Site handed to foreman", "Final inspection passed", "Snag list cleared", "Keys handed over"];
   var isOwner = function () { return S.role === "owner"; };
+  function emailClient(clientId, subject, body, ref) {
+    return sb.functions.invoke("notify-client", { body: { client_id: clientId, subject: subject, body: body || "", project_ref: ref || null } }).then(function (r) {
+      if (r.error || !r.data || r.data.ok === false) { if (r.data && r.data.reason === "not_configured") S.emailOff = true; return false; }
+      return true;
+    }, function () { return false; });
+  }
   function notifyProject(pid, title, body) {
     if (!isOwner()) return Promise.resolve();
     return sb.from("hk_projects").select("client_id").eq("id", pid).single().then(function (r) {
-      if (r.data && r.data.client_id) return sb.from("hk_client_messages").insert({ client_id: r.data.client_id, project_id: pid, title: title, body: body || null });
+      if (r.data && r.data.client_id) return sb.from("hk_client_messages").insert({ client_id: r.data.client_id, project_id: pid, title: title, body: body || null }).then(function () { return emailClient(r.data.client_id, title, body, null); });
     }).then(function () {}, function () {});
   }
   function extraSections(p, reports, checks, exps) {
