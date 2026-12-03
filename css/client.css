@@ -99,3 +99,4 @@
 .work-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;margin-top:.5rem}
 .work-photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .by-sli{color:var(--gold,#f5c542)!important;font-weight:600}
+.work.doc{text-decoration:none;color:inherit;display:block}.work.msg{margin-bottom:.6rem}.inbox{margin-bottom:1.2rem}

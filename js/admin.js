@@ -154,10 +154,12 @@
 
   /* ---------- shell ---------- */
   function viewApp() {
-    $("#app").innerHTML = '<div class="ad-wrap"><div class="ad-top"><div class="brand"><img src="assets/brand.png" alt=""><span>SLI <span class="gold">HomeKey</span> Admin</span></div>' +
-      '<div style="display:flex;gap:.5rem"><a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">View site</a><button class="btn btn-ghost btn-sm" id="pw">Change password</button><button class="btn btn-ghost btn-sm" id="out">Sign out</button></div></div>' +
-      '<div class="kpis" id="kpis"></div>' +
-      '<div class="ad-tabs" id="tabs"></div><div id="pane"></div></div>';
+    $("#app").innerHTML = '<div class="ad-shell"><aside class="ad-side" id="side"><div class="brand"><img src="assets/brand.png" alt=""><span>SLI <span class="gold">HomeKey</span><small>Admin</small></span></div>' +
+      '<nav class="side-nav" id="tabs"></nav>' +
+      '<div class="side-foot"><a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">View site</a><button class="btn btn-ghost btn-sm" id="pw">Change password</button><button class="btn btn-ghost btn-sm" id="out">Sign out</button></div></aside>' +
+      '<div class="side-scrim" id="scrim"></div><main class="ad-main"><div class="ad-mobile"><button class="btn btn-ghost btn-sm" id="menu">☰ Menu</button><b id="curTab"></b></div><div class="kpis" id="kpis"></div><div id="pane"></div></main></div>';
+    $("#menu").onclick = function () { document.body.classList.toggle("menu-open"); };
+    $("#scrim").onclick = function () { document.body.classList.remove("menu-open"); };
     $("#out").onclick = function () { sb.auth.signOut().then(function () { viewLogin(); }); };
     $("#pw").onclick = function () {
       openModal("<h3 style='margin-bottom:1rem'>Change password</h3><form id=\"pf\"><div class=\"field\"><label for=\"p1\">New password (8 characters or more)</label><input id=\"p1\" type=\"password\" minlength=\"8\" required autocomplete=\"new-password\"></div>" +
@@ -173,15 +175,16 @@
       });
     };
     $("#tabs").addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.t; drawTabs(); route();
+      var b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.t; document.body.classList.remove("menu-open"); drawTabs(); route();
     });
     drawTabs(); loadCrafts().then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["log", "Activity"]];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["log", "Activity"]];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
+    var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
   }
-  function route() { ({ projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
+  function route() { ({ clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -596,13 +599,14 @@
   function projectForm(p) {
     var isNew = !p;
     p = p || { status: "planning", contract_value: 0 };
-    sb.from("hk_requests").select("id,ref,full_name,site_location,package,building_type,user_id,status").order("created_at", { ascending: false }).limit(200).then(function (r) {
-      var reqs = r.data || [];
+    Promise.all([sb.from("hk_requests").select("id,ref,full_name,site_location,package,building_type,user_id,status").order("created_at", { ascending: false }).limit(200), loadClients().catch(function () { return []; })]).then(function (rr) {
+      var r = rr[0], reqs = r.data || [];
       var fields = [];
       if (isNew) fields.push({ name: "request_id", label: "From client request", type: "select", full: true, hint: "Pick the request this build comes from. Name, plot and package are copied in.", options: [["", "None (enter manually)"]].concat(reqs.map(function (q) { return [q.id, q.ref + " · " + q.full_name]; })) });
       fields = fields.concat([
         { name: "title", label: "Project title *", required: true, value: p.title, hint: "e.g. 4 bedroom duplex, Uyo" },
         { name: "client_name", label: "Client name", value: p.client_name },
+        { name: "client_id", label: "Client portal account", type: "select", full: true, value: p.client_id || "", hint: "Link the client's account so they see this project, payments and approved work.", options: [["", "Not linked"]].concat((S.clients || []).map(function (c) { return [c.id, (c.full_name || c.email) + " · " + c.email]; })) },
         { name: "site_location", label: "Plot location", value: p.site_location },
         { name: "package", label: "Package", value: p.package },
         { name: "contract_value", label: "Contract value (NGN)", type: "number", value: p.contract_value, min: 0 },
@@ -617,9 +621,9 @@
           var rq = isNew && v.request_id ? reqs.filter(function (x) { return x.id === v.request_id; })[0] : null;
           var row = { title: v.title, client_name: v.client_name || (rq && rq.full_name) || "", site_location: v.site_location || (rq && rq.site_location) || null,
             package: v.package || (rq && rq.package) || null, contract_value: Number(v.contract_value) || 0, status: v.status,
-            start_date: v.start_date || null, target_date: v.target_date || null, notes: v.notes || null };
+            start_date: v.start_date || null, target_date: v.target_date || null, notes: v.notes || null, client_id: v.client_id || (isNew && rq ? rq.user_id : null) || null };
           if (!row.client_name) throw new Error("Enter the client name");
-          if (isNew) { row.request_id = rq ? rq.id : null; row.client_id = rq ? rq.user_id : null; row.building_type = rq ? rq.building_type : null; }
+          if (isNew) { row.request_id = rq ? rq.id : null; row.building_type = rq ? rq.building_type : null; }
           if (!isNew && v.status === "handed_over" && p.status !== "handed_over") row.handed_over_at = new Date().toISOString();
           var q = isNew ? sb.from("hk_projects").insert(row).select("id").single() : sb.from("hk_projects").update(row).eq("id", p.id).select("id").single();
           return q.then(unwrap).then(function (x) {
@@ -944,6 +948,118 @@
         return '<div class="row"><div class="grow"><b>' + esc(a.action) + "</b><small>" + new Date(a.created_at).toLocaleString() + (a.hk_projects ? " · " + esc(a.hk_projects.ref) : "") + " · " + esc(a.actor || "") + (a.detail ? " · " + esc(a.detail) : "") + "</small></div></div>";
       }).join("") : '<p class="empty">No activity yet.</p>';
     });
+  }
+
+
+  /* =====================================================================
+     CLIENT CONTROL: accounts, suspend, messages, shared documents
+     ===================================================================== */
+  function loadClients() {
+    return sb.rpc("hk_admin_clients").then(function (r) { if (r.error) throw r.error; S.clients = r.data || []; return S.clients; });
+  }
+  function paneClients() {
+    S.proj = null;
+    $("#pane").innerHTML = '<div class="bar"><input class="search" id="cterm" placeholder="Search name, email or WhatsApp" value="' + esc(S.cTerm || "") + '"><select id="cflt"><option value="">All clients</option><option value="blocked"' + (S.cFlt === "blocked" ? " selected" : "") + '>Suspended</option><option value="active"' + (S.cFlt === "active" ? " selected" : "") + '>With a project</option></select></div><div class="rows" id="crows"><p class="empty">Loading…</p></div>';
+    var draw = function () {
+      var t = (S.cTerm || "").toLowerCase();
+      var list = S.clients.filter(function (c) {
+        if (S.cFlt === "blocked" && !c.blocked) return false;
+        if (S.cFlt === "active" && !Number(c.projects)) return false;
+        return !t || (c.email + " " + c.full_name + " " + c.whatsapp).toLowerCase().indexOf(t) > -1;
+      });
+      $("#crows").innerHTML = list.length ? list.map(function (c) {
+        return '<div class="row' + (c.blocked ? " off" : "") + '"><div class="grow"><b>' + esc(c.full_name || c.email) + "</b><small>" + esc(c.email) + (c.whatsapp ? " · " + esc(c.whatsapp) : "") + "</small><small>Joined " + dstr(c.created_at) + (c.last_sign_in_at ? " · last seen " + dstr(c.last_sign_in_at) : "") + " · " + c.requests + " request(s) · " + c.projects + " project(s)</small></div>" +
+          (c.blocked ? '<span class="tag off">Suspended</span>' : "") + '<button class="btn btn-ghost btn-sm" data-cl="' + c.id + '">Manage</button></div>';
+      }).join("") : '<p class="empty">No clients found.</p>';
+    };
+    $("#cterm").oninput = function () { S.cTerm = this.value; draw(); };
+    $("#cflt").onchange = function () { S.cFlt = this.value; draw(); };
+    $("#crows").onclick = function (e) { var b = e.target.closest("[data-cl]"); if (b) clientManage(b.dataset.cl); };
+    loadClients().then(draw).catch(fail);
+  }
+
+  function clientManage(id) {
+    var c = S.clients.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    Promise.all([
+      sb.from("hk_projects").select("id,ref,title,status").eq("client_id", id).order("created_at", { ascending: false }),
+      sb.from("hk_client_documents").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+      sb.from("hk_client_messages").select("*").eq("client_id", id).order("created_at", { ascending: false }).limit(10),
+      sb.from("hk_requests").select("id,ref,status,building_type,created_at").eq("user_id", id).order("created_at", { ascending: false })
+    ]).then(function (r) {
+      r.forEach(unwrap);
+      var wa = c.whatsapp ? String(c.whatsapp).replace(/\D/g, "") : "";
+      var html = "<h3 style='margin-bottom:.3rem'>" + esc(c.full_name || c.email) + (c.blocked ? ' <span class="tag off">Suspended</span>' : "") + "</h3><p class=\"hint\" style=\"margin-bottom:1rem\">" + esc(c.email) + "</p>" +
+        '<div class="acts" style="margin-bottom:1rem"><button class="btn btn-gold btn-sm" id="cm_msg">Send message</button><button class="btn btn-ghost btn-sm" id="cm_doc">Share document</button>' +
+        (wa ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">WhatsApp</a>' : "") + '<a class="btn btn-ghost btn-sm" href="mailto:' + esc(c.email) + '">Email</a>' +
+        '<button class="btn ' + (c.blocked ? "btn-gold" : "btn-danger") + ' btn-sm" id="cm_blk">' + (c.blocked ? "Restore access" : "Suspend access") + "</button></div>" +
+        '<div class="field"><label for="cm_note">Private note about this client</label><textarea id="cm_note" rows="2">' + esc(c.note || "") + '</textarea></div><button class="btn btn-ghost btn-sm" id="cm_ns" style="margin:.4rem 0 1rem">Save note</button>' +
+        '<h4 class="sub">Projects</h4>' + (r[0].data.length ? r[0].data.map(function (p) { return '<div class="row"><div class="grow"><b>' + esc(p.title) + "</b><small>" + esc(p.ref) + " · " + esc(p.status) + '</small></div><button class="btn btn-ghost btn-sm" data-pj="' + p.id + '">Open</button></div>'; }).join("") : '<p class="hint">No project linked yet. Link one from the project\'s Edit screen.</p>') +
+        '<h4 class="sub">Requests</h4>' + (r[3].data.length ? r[3].data.map(function (q) { return '<div class="row"><div class="grow"><b>' + esc(q.ref) + "</b><small>" + esc(q.building_type || "") + " · " + esc(q.status) + " · " + dstr(q.created_at) + "</small></div></div>"; }).join("") : '<p class="hint">No requests.</p>') +
+        '<h4 class="sub">Shared documents</h4>' + (r[1].data.length ? r[1].data.map(function (d) { return '<div class="row"><div class="grow"><b>' + esc(d.title) + "</b><small>" + esc(d.kind) + '</small></div><button class="btn btn-ghost btn-sm" data-deldoc="' + d.id + '">Remove</button></div>'; }).join("") : '<p class="hint">Nothing shared.</p>') +
+        '<h4 class="sub">Recent messages</h4>' + (r[2].data.length ? r[2].data.map(function (m) { return '<div class="row"><div class="grow"><b>' + esc(m.title) + "</b><small>" + dstr(m.created_at) + '</small></div><button class="btn btn-ghost btn-sm" data-delmsg="' + m.id + '">Remove</button></div>'; }).join("") : '<p class="hint">No messages sent.</p>');
+      openModal(html);
+      var box = $("#modalBox");
+      $("#cm_msg").onclick = function () { closeModal(); msgForm(c); };
+      $("#cm_doc").onclick = function () { closeModal(); docForm(c, r[0].data); };
+      $("#cm_blk").onclick = function () {
+        if (!c.blocked && !confirm("Suspend this client? They will no longer see projects, payments, messages or documents.")) return;
+        sb.from("hk_client_flags").upsert({ client_id: c.id, blocked: !c.blocked, note: $("#cm_note").value.trim() || null, updated_at: new Date().toISOString() }).then(unwrap)
+          .then(function () { return logAct(null, c.blocked ? "Client restored" : "Client suspended", c.email); }).then(function () { closeModal(); toast(c.blocked ? "Access restored" : "Client suspended"); paneClients(); }).catch(fail);
+      };
+      $("#cm_ns").onclick = function () {
+        sb.from("hk_client_flags").upsert({ client_id: c.id, blocked: c.blocked, note: $("#cm_note").value.trim() || null, updated_at: new Date().toISOString() }).then(unwrap).then(function () { toast("Note saved"); c.note = $("#cm_note").value.trim(); }).catch(fail);
+      };
+      box.onclick = function (e) {
+        var t = e.target.closest("[data-pj],[data-deldoc],[data-delmsg]"); if (!t) return;
+        if (t.dataset.pj) { closeModal(); S.tab = "projects"; S.proj = t.dataset.pj; drawTabs(); return projectDetail(); }
+        var tb = t.dataset.deldoc ? "hk_client_documents" : "hk_client_messages", id2 = t.dataset.deldoc || t.dataset.delmsg;
+        if (confirm("Remove this?")) sb.from(tb).delete().eq("id", id2).then(unwrap).then(function () { toast("Removed"); clientManage(c.id); }).catch(fail);
+      };
+    }).catch(fail);
+  }
+
+  function msgForm(c, then) {
+    var opts = c ? [[c.id, (c.full_name || c.email)]] : [["", "All clients (broadcast)"]].concat((S.clients || []).map(function (x) { return [x.id, (x.full_name || x.email) + " · " + x.email]; }));
+    openForm({
+      title: c ? "Message to " + (c.full_name || c.email) : "New message", saveLabel: "Send", fields: [
+        { name: "client_id", label: "Send to", type: "select", full: true, options: opts, value: c ? c.id : "" },
+        { name: "title", label: "Title *", required: true, full: true, hint: "Shown at the top of their portal. Never include craftsman names or contacts." },
+        { name: "body", label: "Message", type: "textarea", full: true }
+      ],
+      onSave: function (v) {
+        if (v.title.length < 2) throw new Error("Write a title");
+        return sb.from("hk_client_messages").insert({ client_id: v.client_id || null, title: v.title, body: v.body || null }).then(unwrap)
+          .then(function () { return logAct(null, v.client_id ? "Message sent" : "Broadcast sent", v.title); }).then(function () { toast("Sent"); if (S.tab === "msgs") paneMessages(); });
+      }
+    });
+  }
+  function docForm(c, projects) {
+    openForm({
+      title: "Share a document with " + (c.full_name || c.email), saveLabel: "Share", fields: [
+        { name: "title", label: "Title *", required: true, full: true, hint: "e.g. Building agreement, Stage 1 receipt, Approved drawing" },
+        { name: "kind", label: "Type", type: "select", options: [["document", "Document"], ["agreement", "Agreement"], ["receipt", "Receipt"], ["drawing", "Drawing"], ["report", "Progress report"]] },
+        { name: "project_id", label: "Project", type: "select", options: [["", "None"]].concat((projects || []).map(function (p) { return [p.id, p.ref + " · " + p.title]; })) },
+        { name: "url", label: "Link *", required: true, full: true, hint: "Paste a Google Drive, Dropbox or other https link. Set the file to \"anyone with the link can view\"." }
+      ],
+      onSave: function (v) {
+        var u = safeUrl(v.url); if (!/^https:\/\//i.test(u)) throw new Error("The link must start with https://");
+        return sb.from("hk_client_documents").insert({ client_id: c.id, project_id: v.project_id || null, title: v.title, kind: v.kind, url: u }).then(unwrap)
+          .then(function () { return logAct(v.project_id || null, "Document shared", v.title + " with " + c.email); }).then(function () { toast("Shared"); });
+      }
+    });
+  }
+  function paneMessages() {
+    S.proj = null;
+    $("#pane").innerHTML = '<div class="bar"><button class="btn btn-gold btn-sm" id="nm">+ New message</button></div><div class="rows" id="mrows"><p class="empty">Loading…</p></div>';
+    $("#nm").onclick = function () { (S.clients ? Promise.resolve() : loadClients()).then(function () { msgForm(null); }).catch(fail); };
+    Promise.all([sb.from("hk_client_messages").select("*").order("created_at", { ascending: false }).limit(100), S.clients ? Promise.resolve() : loadClients()]).then(function (r) {
+      unwrap(r[0]);
+      var nm = {}; S.clients.forEach(function (c) { nm[c.id] = c.full_name || c.email; });
+      $("#mrows").innerHTML = r[0].data.length ? r[0].data.map(function (m) {
+        return '<div class="row"><div class="grow"><b>' + esc(m.title) + "</b><small>" + (m.client_id ? "To " + esc(nm[m.client_id] || "client") : "To all clients") + " · " + new Date(m.created_at).toLocaleString() + "</small>" + (m.body ? "<small>" + esc(m.body) + "</small>" : "") + '</div><button class="btn btn-ghost btn-sm" data-dm="' + m.id + '">Remove</button></div>';
+      }).join("") : '<p class="empty">No messages sent yet.</p>';
+      $("#mrows").onclick = function (e) { var b = e.target.closest("[data-dm]"); if (b && confirm("Remove this message?")) sb.from("hk_client_messages").delete().eq("id", b.dataset.dm).then(unwrap).then(function () { toast("Removed"); paneMessages(); }).catch(fail); };
+    }).catch(fail);
   }
 
   sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") viewNewPassword(); });

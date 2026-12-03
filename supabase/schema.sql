@@ -203,3 +203,9 @@ grant execute on function public.hk_craft_counts() to authenticated;
 -- hk_payments, hk_inspections, hk_snags, hk_activity.
 -- Applied to the live project as migration "hk_projects_engagement_workflow".
 -- Copy that migration's SQL here when rebuilding from scratch.
+
+-- Client control (live migration "hk_client_control"): hk_client_flags
+-- (suspend + private note), hk_client_messages (client_id null = broadcast),
+-- hk_client_documents (shared links), hk_is_blocked(), restrictive policies
+-- that hide projects, stages and payments from suspended clients, and the
+-- admin only RPC hk_admin_clients() that lists portal accounts.

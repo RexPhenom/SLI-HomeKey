@@ -277,6 +277,27 @@
     });
   }
 
+
+  /* ---------- messages and documents from SLI HomeKey ---------- */
+  async function renderInbox(holder) {
+    const [m, d] = await Promise.all([
+      sb.from("hk_client_messages").select("id,title,body,created_at").order("created_at", { ascending: false }).limit(5),
+      sb.from("hk_client_documents").select("id,title,kind,url,created_at").eq("client_id", user.id).order("created_at", { ascending: false })
+    ]);
+    const msgs = m.data || [], docs = d.data || [];
+    if (msgs.length) holder.append(h("section", { class: "inbox" }, h("h4", { class: "build-sub", text: "Messages from SLI HomeKey" }),
+      msgs.map(x => h("div", { class: "work msg" }, h("b", { text: x.title }), h("small", { text: new Date(x.created_at).toLocaleDateString() }), x.body ? h("p", { text: x.body }) : null))));
+    if (docs.length) holder.append(h("section", { class: "inbox" }, h("h4", { class: "build-sub", text: "Your documents" }),
+      h("div", { class: "work-grid" }, docs.map(x => { const u = safeUrl(x.url); return h("a", { class: "work doc", href: u, target: "_blank", rel: "noopener" }, h("b", { text: x.title }), h("small", { text: x.kind + " · " + new Date(x.created_at).toLocaleDateString() }), h("span", { class: "by-sli", text: "Open" })); }))));
+  }
+  async function blockedNotice(holder) {
+    const f = await sb.from("hk_client_flags").select("blocked").eq("client_id", user.id).maybeSingle();
+    if (!f.data || !f.data.blocked) return false;
+    holder.append(h("div", { class: "empty" }, h("p", { text: "Your account is paused. Please contact SLI HomeKey on WhatsApp to continue." }),
+      h("a", { class: "btn btn-gold btn-sm", style: { marginTop: "1rem" }, href: "https://wa.me/" + HK.WHATSAPP, target: "_blank", rel: "noopener", text: "Chat on WhatsApp" })));
+    return true;
+  }
+
   /* ---------- my requests ---------- */
   async function viewMine() {
     const holder = h("div", null, h("div", { class: "skeleton", style: { height: "140px" } }));
@@ -284,6 +305,8 @@
     const r = await sb.from("hk_requests").select("id,ref,status,building_type,crafts,package,site_location,budget,created_at,admin_note").eq("user_id", user.id).order("created_at", { ascending: false });
     clear(holder);
     if (r.error) return holder.append(h("div", { class: "empty", text: "Could not load your requests. Please refresh." }));
+    if (await blockedNotice(holder)) return;
+    await renderInbox(holder);
     await renderBuilds(holder);
     if (!r.data.length) return holder.append(h("div", { class: "empty" }, h("p", { text: "You have not sent a request yet." }), h("button", { class: "btn btn-gold btn-sm", style: { marginTop: "1rem" }, type: "button", text: "Make my first request", onclick: () => viewDash("new") })));
     r.data.forEach(q => {
