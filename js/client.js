@@ -252,6 +252,8 @@
     if (pr.error || !pr.data || !pr.data.length) return;
     const work = Array.isArray(wk.data) ? wk.data : [];
     const stText = { pending: "Not started", in_progress: "In progress", done: "Completed" };
+    const sset = await sb.from("hk_settings").select("key,value");
+    const pv = {}; (sset.data || []).forEach(x => { pv[x.key] = x.value; });
     pr.data.forEach(p => {
       const st = (sr.data || []).filter(x => x.project_id === p.id);
       const paid = (pay.data || []).filter(x => x.project_id === p.id).reduce((t, x) => t + Number(x.amount), 0);
@@ -265,6 +267,9 @@
           h("div", null, h("b", { text: naira(p.contract_value) }), h("span", { text: "Contract value" })),
           h("div", null, h("b", { text: naira(paid) }), h("span", { text: "Paid so far" })),
           h("div", null, h("b", { text: naira(Math.max(0, Number(p.contract_value) - paid)) }), h("span", { text: "Balance" }))),
+        (pv.pay_number ? h("div", { class: "pay-box" }, h("b", { text: "How to pay" }),
+          h("p", { text: [pv.pay_bank, pv.pay_name, pv.pay_number].filter(Boolean).join(" · ") }),
+          h("p", { class: "note", text: "Reference: " + p.ref + (pv.pay_note ? ". " + pv.pay_note : "") })) : null),
         h("div", { class: "build-bar" }, h("i", { style: { width: (st.length ? Math.round(100 * done / st.length) : 0) + "%" } })),
         h("div", { class: "build-stages" }, st.map(x => h("div", { class: "bs " + x.status },
           h("b", { text: phaseLabel[x.phase] || x.phase }), h("span", { text: stText[x.status] || x.status })))),

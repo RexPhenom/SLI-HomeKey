@@ -100,3 +100,4 @@
 .work-photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .by-sli{color:var(--gold,#f5c542)!important;font-weight:600}
 .work.doc{text-decoration:none;color:inherit;display:block}.work.msg{margin-bottom:.6rem}.inbox{margin-bottom:1.2rem}
+.pay-box{border:1px dashed var(--gold,#f5c542);border-radius:12px;padding:.8rem 1rem;margin:.8rem 0}.pay-box p{margin:.3rem 0}

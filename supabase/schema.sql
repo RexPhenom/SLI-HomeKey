@@ -209,3 +209,6 @@ grant execute on function public.hk_craft_counts() to authenticated;
 -- hk_client_documents (shared links), hk_is_blocked(), restrictive policies
 -- that hide projects, stages and payments from suspended clients, and the
 -- admin only RPC hk_admin_clients() that lists portal accounts.
+
+-- hk_settings (key/value): payment details for the client portal use keys
+-- pay_bank, pay_name, pay_number, pay_note. Admin write, clients read pay_ keys.

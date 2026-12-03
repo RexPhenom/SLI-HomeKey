@@ -179,12 +179,12 @@
     });
     drawTabs(); loadCrafts().then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["log", "Activity"]];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Payment details"], ["log", "Activity"]];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
     var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
   }
-  function route() { ({ clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
+  function route() { ({ settings: paneSettings, clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -1060,6 +1060,26 @@
       }).join("") : '<p class="empty">No messages sent yet.</p>';
       $("#mrows").onclick = function (e) { var b = e.target.closest("[data-dm]"); if (b && confirm("Remove this message?")) sb.from("hk_client_messages").delete().eq("id", b.dataset.dm).then(unwrap).then(function () { toast("Removed"); paneMessages(); }).catch(fail); };
     }).catch(fail);
+  }
+
+
+  /* ----- Settings tab: where clients pay ----- */
+  var PAYKEYS = [["pay_bank", "Bank or wallet name", "e.g. PalmPay, Access Bank, Opay"], ["pay_name", "Account name", ""], ["pay_number", "Account number", ""], ["pay_note", "Instruction shown to clients", "e.g. Use your project reference as the narration, then send the receipt on WhatsApp."]];
+  function paneSettings() {
+    S.proj = null;
+    $("#pane").innerHTML = '<p class="empty">Loading…</p>';
+    sb.from("hk_settings").select("key,value").then(function (r) {
+      if (r.error) return fail(r.error);
+      var v = {}; r.data.forEach(function (x) { v[x.key] = x.value; });
+      $("#pane").innerHTML = '<div class="req"><h4><span>Payment details clients see</span></h4><p class="hint" style="margin-bottom:1rem">Shown on each project in the client portal. Change these any time, for example when you open a business account.</p><form id="sf"><div class="form-grid">' +
+        PAYKEYS.map(function (k) { return '<div class="field' + (k[0] === "pay_note" ? " full" : "") + '"><label for="' + k[0] + '">' + k[1] + '</label><' + (k[0] === "pay_note" ? "textarea" : "input") + ' id="' + k[0] + '" maxlength="300"' + (k[0] === "pay_note" ? ">" + esc(v[k[0]] || "") + "</textarea>" : ' value="' + esc(v[k[0]] || "") + '">') + (k[2] ? '<span class="hint">' + k[2] + "</span>" : "") + "</div>"; }).join("") +
+        '</div><button class="btn btn-gold" type="submit" style="margin-top:1rem">Save</button></form></div>';
+      $("#sf").onsubmit = function (e) {
+        e.preventDefault();
+        sb.from("hk_settings").upsert(PAYKEYS.map(function (k) { return { key: k[0], value: $("#" + k[0]).value.trim() || null, updated_at: new Date().toISOString() }; })).then(unwrap)
+          .then(function () { return logAct(null, "Payment details updated"); }).then(function () { toast("Saved"); }).catch(fail);
+      };
+    });
   }
 
   sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") viewNewPassword(); });
