@@ -218,3 +218,8 @@ grant execute on function public.hk_craft_counts() to authenticated;
 -- hk_settings keys price_fee_pct, price_buffer_pct, price_extra, price_usd_rate,
 -- price_range_pct are readable by everyone (public estimator on the home page).
 -- hk_settings key price_split: seven stage percentages (default 8,36,10,25,8,8,5).
+
+-- Operations layer (live): hk_admins.role (owner or staff), hk_is_owner(), hk_my_role(),
+-- hk_site_reports + hk_site_report_media, hk_checklist, hk_expenses (owner only),
+-- hk_assignments.rating, restrictive owner-only policies on payments, settings and
+-- client control tables, RPCs hk_admin_team, hk_admin_add_staff, hk_admin_remove_staff.

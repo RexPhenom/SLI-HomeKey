@@ -111,3 +111,4 @@
 .est-out .warn{color:#ff9d6b}
 .est-out .btn{margin-top:.6rem}
 .field[hidden]{display:none!important}
+.ck-list{list-style:none;padding:0;margin:0;display:grid;gap:.3rem}.ck-list li{font-size:.88rem;color:var(--muted,#9aa3b5)}.ck-list li.done{color:#3ecf8e}

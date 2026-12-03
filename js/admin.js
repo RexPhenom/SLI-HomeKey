@@ -177,14 +177,15 @@
     $("#tabs").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.t; document.body.classList.remove("menu-open"); drawTabs(); route();
     });
-    drawTabs(); loadCrafts().then(route);
+    sb.rpc("hk_my_role").then(function (r) { S.role = r.data || "staff"; if (S.role !== "owner" && OWNER_TABS.indexOf(S.tab) > -1) S.tab = "projects"; drawTabs(); return loadCrafts(); }).then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["log", "Activity"]];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["team", "Team"], ["log", "Activity"]];
+  var OWNER_TABS = ["pays", "clients", "msgs", "settings", "team"];
   function drawTabs() {
-    $("#tabs").innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
+    $("#tabs").innerHTML = TABS.filter(function (t) { return S.role === "owner" || OWNER_TABS.indexOf(t[0]) < 0; }).map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
     var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
   }
-  function route() { ({ settings: paneSettings, clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
+  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -654,10 +655,13 @@
       sb.from("hk_payments").select("*").eq("project_id", id).order("paid_at", { ascending: false }),
       sb.from("hk_inspections").select("*").eq("project_id", id).order("inspected_at", { ascending: false }),
       sb.from("hk_snags").select("*").eq("project_id", id).order("created_at", { ascending: false }),
-      sb.from("hk_activity").select("*").eq("project_id", id).order("created_at", { ascending: false }).limit(25)
+      sb.from("hk_activity").select("*").eq("project_id", id).order("created_at", { ascending: false }).limit(25),
+      sb.from("hk_site_reports").select("*,hk_site_report_media(url,caption)").eq("project_id", id).order("created_at", { ascending: false }),
+      sb.from("hk_checklist").select("*").eq("project_id", id).order("sort_order").order("label"),
+      sb.from("hk_expenses").select("*").eq("project_id", id).order("spent_at", { ascending: false })
     ]).then(function (r) {
       r.forEach(unwrap);
-      var p = r[0].data, stages = r[1].data, asn = r[2].data, pays = r[3].data, insp = r[4].data, snags = r[5].data, acts = r[6].data;
+      var p = r[0].data, stages = r[1].data, asn = r[2].data, pays = r[3].data, insp = r[4].data, snags = r[5].data, acts = r[6].data, reports = r[7].data, checks = r[8].data, exps = r[9].data;
       var ids = asn.map(function (a) { return a.id; }), mids = asn.map(function (a) { return a.craftsman_id; });
       return Promise.all([
         ids.length ? sb.from("hk_assignment_media").select("*").in("assignment_id", ids) : { data: [] },
@@ -685,10 +689,10 @@
         }).join("") + "</div>";
         h += '<h3 class="sub">Engaged craftsmen</h3><div class="bar"><button class="btn btn-gold btn-sm" id="engage">+ Engage craftsman</button></div><div class="rows" id="asnrows">' +
           (asn.length ? asn.map(function (a) { return asnRow(a, media[a.id], phones[a.craftsman_id], false); }).join("") : '<p class="empty">No craftsmen engaged on this project yet.</p>') + "</div>";
-        h += '<h3 class="sub">Payments</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addPay">+ Record payment</button></div><div class="rows">' +
+        h += '<div id="paySec"><h3 class="sub">Payments</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addPay">+ Record payment</button></div><div class="rows">' +
           (pays.length ? pays.map(function (y) {
             return '<div class="row"><div class="grow"><b>' + (y.direction === "in" ? "Received " : "Paid out ") + money(y.amount) + "</b><small>" + dstr(y.paid_at) + (y.method ? " · " + esc(y.method) : "") + (y.reference ? " · ref " + esc(y.reference) : "") + (y.note ? " · " + esc(y.note) : "") + '</small></div><button class="btn btn-ghost btn-sm" data-delpay="' + y.id + '">Remove</button></div>';
-          }).join("") : '<p class="empty">No payments recorded.</p>') + "</div>";
+          }).join("") : '<p class="empty">No payments recorded.</p>') + "</div></div>";
         h += '<h3 class="sub">Inspections</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addInsp">+ Log inspection</button></div><div class="rows">' +
           (insp.length ? insp.map(function (i) {
             return '<div class="row"><div class="grow"><b>' + (i.phase ? esc(phaseName(i.phase)) : "General") + "</b><small>" + dstr(i.inspected_at) + (i.inspector ? " · " + esc(i.inspector) : "") + (i.notes ? " · " + esc(i.notes) : "") + "</small></div>" + tagFor(i.result) + '<button class="btn btn-ghost btn-sm" data-delinsp="' + i.id + '">Remove</button></div>';
@@ -699,24 +703,43 @@
               (s.status === "open" ? '<button class="btn btn-ghost btn-sm" data-snag="' + s.id + '" data-to="fixed">Mark fixed</button>' : s.status === "fixed" ? '<button class="btn btn-ghost btn-sm" data-snag="' + s.id + '" data-to="verified">Verify</button>' : "") +
               '<button class="btn btn-ghost btn-sm" data-delsnag="' + s.id + '">Remove</button></div>';
           }).join("") : '<p class="empty">No snags. Add them during handover inspection.</p>') + "</div>";
+        h += extraSections(p, reports, checks, exps);
         h += '<h3 class="sub">Recent activity</h3><div class="rows">' + (acts.length ? acts.map(function (a) {
           return '<div class="row"><div class="grow"><b>' + esc(a.action) + "</b><small>" + new Date(a.created_at).toLocaleString() + " · " + esc(a.actor || "") + (a.detail ? " · " + esc(a.detail) : "") + "</small></div></div>";
         }).join("") : '<p class="empty">Nothing logged yet.</p>') + "</div>";
         $("#pane").innerHTML = h;
         $("#pjBack").onclick = paneProjects; $("#pjEdit").onclick = function () { projectForm(p); }; $("#pjPrice").onclick = function () { priceProject(p); };
         $("#engage").onclick = function () { engageForm(p); };
-        $("#addPay").onclick = function () { payForm(p, asn); };
+        if (!isOwner()) { var ps = $("#paySec"); if (ps) ps.remove(); Array.prototype.slice.call(document.querySelectorAll("#pane .kpis .kpi")).slice(0, 5).forEach(function (k) { k.remove(); }); }
+        if ($("#addPay")) $("#addPay").onclick = function () { payForm(p, asn); };
+        $("#addRep").onclick = function () { reportForm(p); };
+        $("#addCk").onclick = function () { checkForm(p); };
+        if ($("#stdCk")) $("#stdCk").onclick = function () { sb.from("hk_checklist").insert(STD_CHECKLIST.map(function (l, i) { return { project_id: p.id, label: l, sort_order: i }; })).then(unwrap).then(function () { toast("Checklist added"); projectDetail(); }).catch(fail); };
+        if ($("#addExp")) $("#addExp").onclick = function () { expForm(p); };
+        (function () {
+          var wrap = document.createElement("button"); wrap.className = "btn btn-ghost btn-sm"; wrap.textContent = "WhatsApp client";
+          var num = null;
+          (p.request_id ? sb.from("hk_requests").select("whatsapp").eq("id", p.request_id).maybeSingle() : Promise.resolve({ data: null })).then(function (q) {
+            num = q.data && q.data.whatsapp ? String(q.data.whatsapp).replace(/\D/g, "") : null;
+            if (!num && p.client_id && S.clients) { var c = S.clients.filter(function (x) { return x.id === p.client_id; })[0]; num = c && c.whatsapp ? String(c.whatsapp).replace(/\D/g, "") : null; }
+            if (num) { wrap.onclick = function () { window.open("https://wa.me/" + num + "?text=" + encodeURIComponent("Hello " + p.client_name + ", update on your project " + p.ref + " from SLI HomeKey: "), "_blank", "noopener"); }; var bar = $("#pjEdit").parentNode; bar.appendChild(wrap); }
+          });
+        })();
         $("#addInsp").onclick = function () { inspForm(p); };
         $("#addSnag").onclick = function () { snagForm(p, asn); };
         $("#asnrows").onclick = function (e) { asnClick(e, asn, media, projectDetail); };
         if (S.pdH) $("#pane").removeEventListener("click", S.pdH);
         S.pdH = function (e) {
-          var t = e.target.closest("[data-stage],[data-delpay],[data-delinsp],[data-snag],[data-delsnag]"); if (!t) return;
+          var t = e.target.closest("[data-stage],[data-delpay],[data-delinsp],[data-snag],[data-delsnag],[data-ck],[data-delck],[data-delrep],[data-delexp]"); if (!t) return;
           if (t.dataset.stage) return stageForm(stages.filter(function (s) { return s.id === t.dataset.stage; })[0], p);
           var go = function (q, msg) { q.then(unwrap).then(function () { return logAct(p.id, msg); }).then(function () { projectDetail(); loadCrafts(); }).catch(fail); };
           if (t.dataset.delpay && confirm("Remove this payment record?")) go(sb.from("hk_payments").delete().eq("id", t.dataset.delpay), "Payment record removed");
           if (t.dataset.delinsp && confirm("Remove this inspection?")) go(sb.from("hk_inspections").delete().eq("id", t.dataset.delinsp), "Inspection removed");
           if (t.dataset.delsnag && confirm("Remove this snag?")) go(sb.from("hk_snags").delete().eq("id", t.dataset.delsnag), "Snag removed");
+          if (t.dataset.ck) go(sb.from("hk_checklist").update({ done: t.dataset.v === "1", done_at: t.dataset.v === "1" ? new Date().toISOString() : null }).eq("id", t.dataset.ck), "Checklist item updated");
+          if (t.dataset.delck && confirm("Remove this item?")) go(sb.from("hk_checklist").delete().eq("id", t.dataset.delck), "Checklist item removed");
+          if (t.dataset.delrep && confirm("Remove this site report and its photos?")) go(sb.from("hk_site_reports").delete().eq("id", t.dataset.delrep), "Site report removed");
+          if (t.dataset.delexp && confirm("Remove this expense?")) go(sb.from("hk_expenses").delete().eq("id", t.dataset.delexp), "Expense removed");
           if (t.dataset.snag) go(sb.from("hk_snags").update({ status: t.dataset.to, resolved_at: t.dataset.to === "open" ? null : new Date().toISOString() }).eq("id", t.dataset.snag), "Snag marked " + t.dataset.to);
         };
         $("#pane").addEventListener("click", S.pdH);
@@ -733,7 +756,7 @@
       ],
       onSave: function (v) {
         var row = { status: v.status, amount_due: Number(v.amount_due) || 0, due_date: v.due_date || null, completed_at: v.status === "done" ? (s.completed_at || new Date().toISOString()) : null };
-        return sb.from("hk_project_stages").update(row).eq("id", s.id).then(unwrap).then(function () { return logAct(p.id, "Stage " + phaseName(s.phase) + " set to " + v.status); }).then(function () { toast("Saved"); projectDetail(); });
+        return sb.from("hk_project_stages").update(row).eq("id", s.id).then(unwrap).then(function () { return logAct(p.id, "Stage " + phaseName(s.phase) + " set to " + v.status); }).then(function () { return v.status === "done" && s.status !== "done" ? notifyProject(p.id, "Stage completed", phaseName(s.phase) + " is now complete.") : null; }).then(function () { toast("Saved"); projectDetail(); });
       }
     });
   }
@@ -786,7 +809,7 @@
     var m = a.hk_craftsmen || {}, ph = phone ? String(phone).replace(/[^\d+]/g, "") : "";
     var photos = (media || []).map(function (x) { var u = safeUrl(x.url); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img class="thumb" src="' + esc(u) + '" alt="' + esc(x.caption || "Delivery photo") + '" loading="lazy"></a>' : ""; }).join("");
     var act = { engaged: [["start", "Start work"], ["deliver", "Mark delivered"]], in_progress: [["deliver", "Mark delivered"]], delivered: [["approve", "Approve"], ["reject", "Reject"]],
-      approved: [[a.show_to_client ? "hide" : "show", a.show_to_client ? "Hide from client" : "Show to client"]], rejected: [["start", "Back to work"]] }[a.status] || [];
+      approved: [[a.show_to_client ? "hide" : "show", a.show_to_client ? "Hide from client" : "Show to client"], ["rate", a.rating ? "Rated " + a.rating + "/5" : "Rate craftsman"]], rejected: [["start", "Back to work"]] }[a.status] || [];
     return '<div class="row asn" data-id="' + a.id + '"><div class="grow"><b>' + esc(m.full_name || "Craftsman") + " <small>" + esc((a.hk_crafts && a.hk_crafts.name) || "") + (a.phase ? " · " + esc(phaseName(a.phase)) : "") + "</small></b>" +
       "<small>" + (showProj && a.hk_projects ? esc(a.hk_projects.ref) + " · " + esc(a.hk_projects.title) + " · " : "") + "Agreed " + money(a.agreed_amount) + (a.engaged_at ? " · engaged " + dstr(a.engaged_at) : "") + (a.delivered_at ? " · delivered " + dstr(a.delivered_at) : "") + (a.approved_at ? " · approved " + dstr(a.approved_at) : "") + (a.status === "approved" ? (a.show_to_client ? " · visible to client" : " · hidden from client") : "") + "</small>" +
       (a.scope ? "<small>Scope: " + esc(a.scope) + "</small>" : "") + (a.delivery_note ? "<small>Delivery note: " + esc(a.delivery_note) + "</small>" : "") + (a.reject_reason ? "<small>Rejected: " + esc(a.reject_reason) + "</small>" : "") +
@@ -803,6 +826,7 @@
     var k = b.dataset.a, now = new Date().toISOString();
     if (k === "start") return setAsn(a, { status: "in_progress", started_at: a.started_at || now, reject_reason: null }, "Work started", refresh);
     if (k === "hide" || k === "show") return setAsn(a, { show_to_client: k === "show" }, k === "show" ? "Shown to client" : "Hidden from client", refresh);
+    if (k === "rate") return rateForm(a, refresh);
     if (k === "edit") return db(a.project_id, function (p) { assignDetails(p, a, a.craftsman_id, a.craft_id); });
     if (k === "deliver" || k === "photos") return deliverForm(a, k === "photos", refresh);
     if (k === "approve") {
@@ -812,7 +836,7 @@
           { name: "show", label: "Show this finished craft to the client", type: "checkbox", value: true, hint: n ? n + " photo(s) will be visible with it." : "No photos attached yet. The client will see the craft name and your note only." },
           { name: "note", label: "Note for the client (optional)", type: "textarea", full: true, value: a.delivery_note }
         ],
-        onSave: function (v) { return setAsn(a, { status: "approved", approved_at: now, show_to_client: v.show, delivery_note: v.note || null, reject_reason: null }, "Delivery approved", refresh); }
+        onSave: function (v) { return setAsn(a, { status: "approved", approved_at: now, show_to_client: v.show, delivery_note: v.note || null, reject_reason: null }, "Delivery approved", refresh).then(function () { return v.show ? notifyProject(a.project_id, "Finished work approved", ((a.hk_crafts || {}).name || "A craft") + " is complete and checked.") : null; }); }
       });
     }
     if (k === "reject") return openForm({
@@ -858,7 +882,7 @@
       onSave: function (v) {
         var amt = Number(v.amount); if (!(amt > 0)) throw new Error("Enter an amount");
         return sb.from("hk_payments").insert({ project_id: p.id, direction: v.direction, amount: amt, paid_at: v.paid_at || undefined, method: v.method || null, assignment_id: v.assignment_id || null, reference: v.reference || null, note: v.note || null })
-          .then(unwrap).then(function () { return logAct(p.id, v.direction === "in" ? "Payment received" : "Payment made", money(amt)); }).then(function () { toast("Recorded"); projectDetail(); loadCrafts(); });
+          .then(unwrap).then(function () { return logAct(p.id, v.direction === "in" ? "Payment received" : "Payment made", money(amt)); }).then(function () { return v.direction === "in" ? notifyProject(p.id, "Payment received", money(amt) + " received. Thank you.") : null; }).then(function () { toast("Recorded"); projectDetail(); loadCrafts(); });
       }
     });
   }
@@ -927,8 +951,9 @@
 
   /* ----- Payments tab ----- */
   function panePayments() {
-    S.proj = null;
-    $("#pane").innerHTML = '<div class="bar"><button class="btn btn-ghost btn-sm" id="pexp">Export CSV</button></div><div class="kpis" id="pk"></div><div class="rows" id="prow"><p class="empty">Loading…</p></div>';
+    S.proj = null; S.spentDone = false;
+    $("#pane").innerHTML = '<div class="bar"><button class="btn btn-ghost btn-sm" id="pexp">Export CSV</button></div><div class="kpis" id="pk"></div><div class="rows" id="prow"><p class="empty">Loading…</p></div><div id="payout"></div>';
+    payoutPanel().then(function (po) { $("#payout").innerHTML = po.html; S.spent = po.spent; S.spentDone = true; addSpentKpi(); }).catch(fail);
     Promise.all([sb.from("hk_payments").select("*,hk_projects(ref,title)").order("paid_at", { ascending: false }).limit(150), sb.from("hk_projects").select("contract_value,status"), sb.from("hk_payments").select("direction,amount")]).then(function (r) {
       r.forEach(unwrap);
       $("#pexp").onclick = function () { exportCsv("payments.csv", [["Date", "Project", "Type", "Amount NGN", "Method", "Reference", "Note"]].concat(r[0].data.map(function (y) { return [y.paid_at, y.hk_projects ? y.hk_projects.ref : "", y.direction === "in" ? "Received" : "Paid out", y.amount, y.method, y.reference, y.note]; }))); };
@@ -936,6 +961,7 @@
       var contracts = r[1].data.filter(function (p) { return p.status !== "cancelled"; }).reduce(function (t, p) { return t + Number(p.contract_value); }, 0);
       $("#pk").innerHTML = [[money(contracts), "Total contract value"], [money(inT), "Received"], [money(contracts - inT), "Still to collect"], [money(outT), "Paid to craftsmen"], [money(inT - outT), "Cash position"]]
         .map(function (k) { return '<div class="kpi"><b>' + k[0] + "</b><span>" + k[1] + "</span></div>"; }).join("");
+      addSpentKpi();
       $("#prow").innerHTML = r[0].data.length ? r[0].data.map(function (y) {
         return '<div class="row"><div class="grow"><b>' + (y.direction === "in" ? "Received " : "Paid out ") + money(y.amount) + "</b><small>" + dstr(y.paid_at) + " · " + esc(y.hk_projects ? y.hk_projects.ref + " " + y.hk_projects.title : "") + (y.method ? " · " + esc(y.method) : "") + (y.reference ? " · ref " + esc(y.reference) : "") + "</small></div></div>";
       }).join("") : '<p class="empty">No payments yet. Record them inside a project.</p>';
@@ -1136,6 +1162,155 @@
   function exportCsv(name, rows) {
     var csv = rows.map(function (r) { return r.map(function (c) { c = c == null ? "" : String(c); if (/^[=+\-@]/.test(c)) c = "'" + c; return '"' + c.replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+
+  /* =====================================================================
+     SITE REPORTS, CHECKLIST, EXPENSES, RATINGS, ALERTS, TEAM, NOTIFICATIONS
+     ===================================================================== */
+  var STD_CHECKLIST = ["Land ownership documents received", "Plot survey completed", "Soil test done", "Building plan approved", "Signed building agreement", "First stage payment received", "Site handed to foreman", "Final inspection passed", "Snag list cleared", "Keys handed over"];
+  var isOwner = function () { return S.role === "owner"; };
+  function notifyProject(pid, title, body) {
+    if (!isOwner()) return Promise.resolve();
+    return sb.from("hk_projects").select("client_id").eq("id", pid).single().then(function (r) {
+      if (r.data && r.data.client_id) return sb.from("hk_client_messages").insert({ client_id: r.data.client_id, project_id: pid, title: title, body: body || null });
+    }).then(function () {}, function () {});
+  }
+  function extraSections(p, reports, checks, exps) {
+    var h = '<h3 class="sub">Site visit reports</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addRep">+ Add site report</button></div><div class="rows">' +
+      (reports.length ? reports.map(function (r) {
+        var th = (r.hk_site_report_media || []).map(function (m) { var u = safeUrl(m.url); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img class="thumb" src="' + esc(u) + '" alt="" loading="lazy"></a>' : ""; }).join("");
+        return '<div class="row asn"><div class="grow"><b>' + esc(r.title) + "</b><small>" + new Date(r.created_at).toLocaleString() + (r.visible ? " · visible to client" : " · hidden from client") + "</small>" + (r.body ? "<small>" + esc(r.body) + "</small>" : "") + (th ? '<div class="thumbs">' + th + "</div>" : "") + '</div><button class="btn btn-ghost btn-sm" data-delrep="' + r.id + '">Remove</button></div>';
+      }).join("") : '<p class="empty">No site reports yet. Add photos from each visit so the client can follow the build.</p>') + "</div>";
+    var done = checks.filter(function (c) { return c.done; }).length;
+    h += '<h3 class="sub">Client onboarding checklist (' + done + "/" + checks.length + ')</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addCk">+ Add item</button>' + (checks.length ? "" : '<button class="btn btn-ghost btn-sm" id="stdCk">Add standard checklist</button>') + '</div><div class="rows">' +
+      (checks.length ? checks.map(function (c) {
+        return '<div class="row' + (c.done ? " off" : "") + '"><div class="grow"><b>' + esc(c.label) + "</b>" + (c.done_at ? "<small>Done " + dstr(c.done_at) + "</small>" : "") + '</div><button class="btn btn-ghost btn-sm" data-ck="' + c.id + '" data-v="' + (c.done ? 0 : 1) + '">' + (c.done ? "Undo" : "Mark done") + '</button><button class="btn btn-ghost btn-sm" data-delck="' + c.id + '">Remove</button></div>';
+      }).join("") : '<p class="empty">No checklist yet.</p>') + "</div>";
+    if (isOwner()) {
+      var tot = exps.reduce(function (t, x) { return t + Number(x.amount); }, 0);
+      h += '<h3 class="sub">Site expenses (' + money(tot) + ')</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addExp">+ Add expense</button></div><div class="rows">' +
+        (exps.length ? exps.map(function (x) {
+          return '<div class="row"><div class="grow"><b>' + esc(x.item) + " · " + money(x.amount) + "</b><small>" + esc(x.category) + " · " + dstr(x.spent_at) + (x.note ? " · " + esc(x.note) : "") + '</small></div><button class="btn btn-ghost btn-sm" data-delexp="' + x.id + '">Remove</button></div>';
+        }).join("") : '<p class="empty">No expenses logged.</p>') + "</div>";
+    }
+    return h;
+  }
+  function reportForm(p) {
+    openModal("<h3 style='margin-bottom:1rem'>Add site report</h3><form id=\"rfm\"><div class=\"form-grid\">" +
+      '<div class="field full"><label for="r_t">Title *</label><input id="r_t" required maxlength="120" placeholder="e.g. Foundation poured, week 3"></div>' +
+      '<div class="field full"><label for="r_b">What was done</label><textarea id="r_b" maxlength="1500"></textarea></div>' +
+      '<div class="field full"><label for="r_f">Photos (JPG, PNG or WebP, up to 10)</label><input id="r_f" type="file" multiple accept="image/jpeg,image/png,image/webp"></div>' +
+      '<div class="field check"><label for="r_v">Show to client</label><input id="r_v" type="checkbox" checked></div></div>' +
+      '<div style="margin-top:1.2rem"><button class="btn btn-gold" id="r_s" type="submit">Publish</button></div></form>');
+    $("#rfm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var files = Array.prototype.slice.call($("#r_f").files).slice(0, 10), vis = $("#r_v").checked, title = $("#r_t").value.trim();
+      $("#r_s").disabled = true;
+      Promise.all(files.map(function (f) { return uploadImage(f, "reports/" + p.id); })).then(function (urls) {
+        return sb.from("hk_site_reports").insert({ project_id: p.id, title: title, body: $("#r_b").value.trim() || null, visible: vis }).select("id").single().then(unwrap).then(function (r) {
+          return urls.length ? sb.from("hk_site_report_media").insert(urls.map(function (u) { return { report_id: r.data.id, url: u }; })).then(unwrap) : null;
+        });
+      }).then(function () { return logAct(p.id, "Site report added", title); })
+        .then(function () { return vis ? notifyProject(p.id, "New site update", title) : null; })
+        .then(function () { closeModal(); toast("Published"); projectDetail(); }).catch(function (err) { $("#r_s").disabled = false; fail(err); });
+    });
+  }
+  function checkForm(p) {
+    openForm({ title: "Add checklist item", fields: [{ name: "label", label: "Item *", required: true, full: true }], onSave: function (v) {
+      return sb.from("hk_checklist").insert({ project_id: p.id, label: v.label, sort_order: 99 }).then(unwrap).then(function () { toast("Added"); projectDetail(); });
+    } });
+  }
+  function expForm(p) {
+    openForm({ title: "Add site expense", fields: [
+      { name: "item", label: "Item *", required: true, full: true, hint: "e.g. 100 bags of cement" },
+      { name: "category", label: "Category", type: "select", options: [["materials", "Materials"], ["labour", "Labour"], ["transport", "Transport"], ["permits", "Permits and approvals"], ["other", "Other"]] },
+      { name: "amount", label: "Amount (NGN) *", type: "number", required: true, min: 0 },
+      { name: "spent_at", label: "Date", type: "date", value: new Date().toISOString().slice(0, 10) }, { name: "note", label: "Note" }
+    ], onSave: function (v) {
+      var amt = Number(v.amount); if (!(amt >= 0) || !v.item) throw new Error("Enter the item and amount");
+      return sb.from("hk_expenses").insert({ project_id: p.id, item: v.item, category: v.category, amount: amt, spent_at: v.spent_at || undefined, note: v.note || null }).then(unwrap)
+        .then(function () { return logAct(p.id, "Expense logged", v.item + " " + money(amt)); }).then(function () { toast("Logged"); projectDetail(); });
+    } });
+  }
+  function rateForm(a, refresh) {
+    openForm({ title: "Rate " + ((a.hk_craftsmen || {}).full_name || "craftsman"), saveLabel: "Save rating", fields: [
+      { name: "rating", label: "Quality of work", type: "select", value: a.rating || 5, options: [[5, "5 Excellent"], [4, "4 Good"], [3, "3 Fair"], [2, "2 Poor"], [1, "1 Bad"]] },
+      { name: "note", label: "Private note", type: "textarea", full: true, value: a.rating_note }
+    ], onSave: function (v) {
+      return sb.from("hk_assignments").update({ rating: Number(v.rating), rating_note: v.note || null }).eq("id", a.id).then(unwrap).then(function () {
+        return sb.from("hk_assignments").select("rating").eq("craftsman_id", a.craftsman_id).not("rating", "is", null);
+      }).then(function (r) {
+        unwrap(r); var n = r.data.length; if (!n) return;
+        var avg = Math.round(10 * r.data.reduce(function (t, x) { return t + x.rating; }, 0) / n) / 10;
+        return sb.from("hk_craftsmen").update({ rating: avg }).eq("id", a.craftsman_id).then(unwrap);
+      }).then(function () { return logAct(a.project_id, "Craftsman rated " + v.rating + "/5", (a.hk_craftsmen || {}).full_name); }).then(function () { toast("Rating saved"); refresh(); });
+    } });
+  }
+
+  /* ----- Alerts ----- */
+  function paneAlerts() {
+    S.proj = null;
+    $("#pane").innerHTML = '<div class="rows" id="alrows"><p class="empty">Checking…</p></div>';
+    var today = new Date().toISOString().slice(0, 10), ago = function (d) { return new Date(Date.now() - d * 864e5).toISOString(); };
+    Promise.all([
+      sb.from("hk_projects").select("id,ref,title,client_name,status,target_date,contract_value").not("status", "in", "(completed,handed_over,cancelled)"),
+      sb.from("hk_project_stages").select("project_id,phase,amount_due,due_date,status"),
+      sb.from("hk_payments").select("project_id,direction,amount"),
+      sb.from("hk_assignments").select("id,project_id,delivered_at,hk_craftsmen(full_name),hk_crafts(name),hk_projects(ref)").eq("status", "delivered").lt("delivered_at", ago(2)),
+      sb.from("hk_snags").select("project_id,title,severity,hk_projects(ref)").eq("status", "open").in("severity", ["major", "critical"]),
+      sb.from("hk_requests").select("ref,full_name,created_at").eq("status", "new").lt("created_at", ago(2))
+    ]).then(function (r) {
+      r.forEach(unwrap);
+      var out = [], sev = function (t, title, d) { out.push({ t: t, title: title, d: d }); };
+      var recv = {}; r[2].data.forEach(function (y) { if (y.direction === "in") recv[y.project_id] = (recv[y.project_id] || 0) + Number(y.amount); });
+      r[0].data.forEach(function (p) {
+        if (p.target_date && p.target_date < today) sev("off", "Past target date: " + p.ref + " " + p.title, "Target was " + dstr(p.target_date));
+        if (isOwner()) {
+          var due = r[1].data.filter(function (s) { return s.project_id === p.id && s.due_date && s.due_date <= today; }).reduce(function (t, s) { return t + Number(s.amount_due); }, 0);
+          var gap = due - (recv[p.id] || 0);
+          if (gap > 0) sev("off", "Payment overdue: " + p.ref + " " + p.client_name, money(gap) + " is due by now and not yet received");
+        }
+      });
+      r[3].data.forEach(function (a) { sev("mid", "Waiting for your approval: " + ((a.hk_crafts || {}).name || "craft") + " on " + ((a.hk_projects || {}).ref || ""), "Delivered " + dstr(a.delivered_at)); });
+      r[4].data.forEach(function (s) { sev(s.severity === "critical" ? "off" : "mid", "Open " + s.severity + " snag: " + s.title, (s.hk_projects || {}).ref || ""); });
+      r[5].data.forEach(function (q) { sev("mid", "Request not answered for 2 days: " + q.ref, q.full_name); });
+      $("#alrows").innerHTML = out.length ? out.map(function (a) { return '<div class="row"><div class="grow"><b>' + esc(a.title) + "</b><small>" + esc(a.d) + '</small></div><span class="tag ' + a.t + '">' + (a.t === "off" ? "Urgent" : "Attention") + "</span></div>"; }).join("") : '<p class="empty">Nothing needs attention. Well done.</p>';
+    }).catch(fail);
+  }
+
+  /* ----- Team (staff accounts) ----- */
+  function paneTeam() {
+    S.proj = null;
+    $("#pane").innerHTML = '<div class="bar"><button class="btn btn-gold btn-sm" id="addTm">+ Add staff</button></div><p class="hint" style="margin-bottom:1rem">Staff can run projects, engaged craftsmen, site reports and requests. They cannot see payments, expenses, client accounts, messages or pricing settings.</p><div class="rows" id="tmrows"><p class="empty">Loading…</p></div>';
+    $("#addTm").onclick = function () {
+      openForm({ title: "Add staff member", saveLabel: "Add", fields: [{ name: "email", label: "Their email *", type: "email", required: true, full: true, hint: "They must first create a free account on the client page with this email." }],
+        onSave: function (v) { return sb.rpc("hk_admin_add_staff", { p_email: v.email }).then(unwrap).then(function () { return logAct(null, "Staff added", v.email); }).then(function () { toast("Added"); paneTeam(); }); } });
+    };
+    sb.rpc("hk_admin_team").then(function (r) {
+      if (r.error) return fail(r.error);
+      $("#tmrows").innerHTML = r.data.map(function (m) {
+        return '<div class="row"><div class="grow"><b>' + esc(m.email) + "</b><small>Since " + dstr(m.created_at) + '</small></div><span class="tag ' + (m.role === "owner" ? "on" : "mid") + '">' + esc(m.role) + "</span>" + (m.role === "staff" ? '<button class="btn btn-ghost btn-sm" data-rm="' + m.user_id + '">Remove</button>' : "") + "</div>";
+      }).join("");
+      $("#tmrows").onclick = function (e) { var b = e.target.closest("[data-rm]"); if (b && confirm("Remove this staff member's admin access?")) sb.rpc("hk_admin_remove_staff", { p_user: b.dataset.rm }).then(unwrap).then(function () { toast("Removed"); paneTeam(); }).catch(fail); };
+    });
+  }
+
+  /* ----- Craftsman payouts and expenses summary (inside Payments tab) ----- */
+  function addSpentKpi() { var k = $("#pk"); if (k && S.spent != null && S.spentDone && !k.querySelector(".kspent")) k.insertAdjacentHTML("beforeend", '<div class="kpi kspent"><b>' + money(S.spent) + "</b><span>Site expenses logged</span></div>"); }
+  function payoutPanel() {
+    return Promise.all([
+      sb.from("hk_assignments").select("id,agreed_amount,status,project_id,hk_craftsmen(full_name),hk_crafts(name),hk_projects(ref)").neq("status", "rejected").gt("agreed_amount", 0),
+      sb.from("hk_payments").select("assignment_id,amount").eq("direction", "out").not("assignment_id", "is", null),
+      sb.from("hk_expenses").select("amount")
+    ]).then(function (r) {
+      r.forEach(unwrap);
+      var paid = {}; r[1].data.forEach(function (y) { paid[y.assignment_id] = (paid[y.assignment_id] || 0) + Number(y.amount); });
+      var owed = r[0].data.map(function (a) { return { a: a, owe: Number(a.agreed_amount) - (paid[a.id] || 0) }; }).filter(function (x) { return x.owe > 0; }).sort(function (x, y) { return (y.a.status === "approved") - (x.a.status === "approved") || y.owe - x.owe; });
+      var spent = r[2].data.reduce(function (t, x) { return t + Number(x.amount); }, 0);
+      return { spent: spent, html: '<h3 class="sub">Craftsmen still owed (' + money(owed.reduce(function (t, x) { return t + x.owe; }, 0)) + ')</h3><div class="rows">' +
+        (owed.length ? owed.slice(0, 40).map(function (x) { return '<div class="row"><div class="grow"><b>' + esc((x.a.hk_craftsmen || {}).full_name || "") + " · " + money(x.owe) + "</b><small>" + esc((x.a.hk_crafts || {}).name || "") + " · " + esc((x.a.hk_projects || {}).ref || "") + " · " + (x.a.status === "approved" ? "approved, ready to pay" : esc(x.a.status.replace("_", " "))) + "</small></div></div>"; }).join("") : '<p class="empty">Nobody is owed anything.</p>') + "</div>" };
+    });
   }
 
   sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") viewNewPassword(); });

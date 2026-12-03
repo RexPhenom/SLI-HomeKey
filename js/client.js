@@ -252,6 +252,10 @@
     if (pr.error || !pr.data || !pr.data.length) return;
     const work = Array.isArray(wk.data) ? wk.data : [];
     const stText = { pending: "Not started", in_progress: "In progress", done: "Completed" };
+    const [rep, ck] = await Promise.all([
+      sb.from("hk_site_reports").select("id,project_id,title,body,created_at,hk_site_report_media(url,caption)").order("created_at", { ascending: false }).limit(40),
+      sb.from("hk_checklist").select("project_id,label,done,sort_order").order("sort_order")
+    ]);
     const sset = await sb.from("hk_settings").select("key,value");
     const pv = {}; (sset.data || []).forEach(x => { pv[x.key] = x.value; });
     pr.data.forEach(p => {
@@ -273,6 +277,11 @@
         h("div", { class: "build-bar" }, h("i", { style: { width: (st.length ? Math.round(100 * done / st.length) : 0) + "%" } })),
         h("div", { class: "build-stages" }, st.map(x => h("div", { class: "bs " + x.status },
           h("b", { text: phaseLabel[x.phase] || x.phase }), h("span", { text: stText[x.status] || x.status })))),
+        (() => { const items = (ck.data || []).filter(x => x.project_id === p.id); return items.length ? h("div", null, h("h4", { class: "build-sub", text: "Getting started: " + items.filter(x => x.done).length + " of " + items.length + " done" }),
+          h("ul", { class: "ck-list" }, items.map(x => h("li", { class: x.done ? "done" : "", text: (x.done ? "✓ " : "○ ") + x.label })))) : null; })(),
+        (() => { const rs = (rep.data || []).filter(x => x.project_id === p.id); return rs.length ? h("div", null, h("h4", { class: "build-sub", text: "Site updates" }),
+          rs.slice(0, 6).map(x => h("div", { class: "work msg" }, h("b", { text: x.title }), h("small", { text: new Date(x.created_at).toLocaleDateString() }), x.body ? h("p", { text: x.body }) : null,
+            (x.hk_site_report_media || []).length ? h("div", { class: "work-photos" }, x.hk_site_report_media.map(m => { const u = safeImg(m.url); return u ? h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: x.title, loading: "lazy" })) : null; })) : null))) : null; })(),
         h("h4", { class: "build-sub", text: "Completed craft work" }),
         mine.length ? h("div", { class: "work-grid" }, mine.map(w => h("div", { class: "work" },
           h("b", { text: w.craft }), h("small", { class: "by-sli", text: "Done by SLI HomeKey" }), h("small", { text: (phaseLabel[w.phase] || "") + (w.approved_at ? " · approved " + new Date(w.approved_at).toLocaleDateString() : "") }),
