@@ -14,7 +14,7 @@
     ["finishing", "Finishing"], ["furniture", "Furniture & Comfort"], ["exterior", "Fence, Gate & Compound"], ["handover", "Handover"]
   ];
   var STATUSES = ["new", "contacted", "quoted", "in_progress", "completed", "closed"];
-  var S = { user: null, tab: "crafts", crafts: [], counts: {}, mPage: 0, mCraft: "", mTerm: "", rPage: 0 };
+  var S = { user: null, tab: "projects", crafts: [], counts: {}, mPage: 0, mCraft: "", mTerm: "", rPage: 0 };
   var MPAGE = 30, RPAGE = 25;
 
   function toast(t, bad) {
@@ -177,23 +177,26 @@
     });
     drawTabs(); loadCrafts().then(route);
   }
-  var TABS = [["crafts", "Crafts"], ["men", "Craftsmen"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["reqs", "Requests"]];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["log", "Activity"]];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
   }
-  function route() { ({ crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
+  function route() { ({ projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
       sb.from("hk_crafts").select("*").order("sort_order").order("name"),
       sb.rpc("hk_craft_counts"),
       sb.from("hk_requests").select("id", { count: "exact", head: true }).eq("status", "new"),
-      sb.from("hk_craftsmen").select("id", { count: "exact", head: true })
+      sb.from("hk_craftsmen").select("id", { count: "exact", head: true }),
+      sb.from("hk_projects").select("id", { count: "exact", head: true }).in("status", ["planning", "active"]),
+      sb.from("hk_assignments").select("id", { count: "exact", head: true }).eq("status", "delivered"),
+      sb.from("hk_snags").select("id", { count: "exact", head: true }).eq("status", "open")
     ]).then(function (r) {
       unwrap(r[0]);
       S.crafts = r[0].data; S.counts = {};
       (r[1].data || []).forEach(function (c) { S.counts[c.craft_id] = Number(c.total); });
-      $("#kpis").innerHTML = [[S.crafts.length, "Crafts"], [r[3].count || 0, "Craftsmen"], [r[2].count || 0, "New requests"]]
+      $("#kpis").innerHTML = [[r[4].count || 0, "Live projects"], [r[5].count || 0, "Awaiting approval"], [r[6].count || 0, "Open snags"], [r[2].count || 0, "New requests"], [r[3].count || 0, "Craftsmen"]]
         .map(function (k) { return '<div class="kpi"><b>' + k[0] + "</b><span>" + k[1] + "</span></div>"; }).join("");
     }).catch(fail);
   }
@@ -548,6 +551,398 @@
         if (!confirm("Delete this request?")) return;
         sb.from("hk_requests").delete().eq("id", card.dataset.id).then(function (x) { if (x.error) fail(x.error); else { toast("Deleted"); paneReqs(); loadCrafts(); } });
       };
+    });
+  }
+
+
+  /* =====================================================================
+     PROJECTS, ENGAGED CRAFTSMEN, DELIVERY APPROVAL, PAYMENTS, SNAGS, LOG
+     ===================================================================== */
+  var PSTATUS = [["planning", "Planning"], ["active", "Active"], ["on_hold", "On hold"], ["completed", "Completed"], ["handed_over", "Handed over"], ["cancelled", "Cancelled"]];
+  var ASTATUS = { engaged: "Engaged", in_progress: "In progress", delivered: "Delivered, awaiting approval", approved: "Approved", rejected: "Rejected" };
+  var money = function (n) { return "₦" + Number(n || 0).toLocaleString("en-NG"); };
+  var dstr = function (d) { return d ? new Date(d).toLocaleDateString() : ""; };
+  var optList = function (arr) { return arr.map(function (x) { return [x[0], x[1]]; }); };
+  function actor() { return sb.auth.getSession().then(function (r) { return (r.data.session && r.data.session.user.email) || "admin"; }); }
+  function logAct(pid, action, detail) {
+    return actor().then(function (who) { return sb.from("hk_activity").insert({ project_id: pid || null, actor: who, action: action, detail: detail || null }); }).then(function () {}, function () {});
+  }
+  function tagFor(s) { return '<span class="tag ' + (s === "approved" || s === "done" || s === "verified" || s === "pass" ? "on" : s === "rejected" || s === "fail" || s === "critical" ? "off" : "mid") + '">' + esc(ASTATUS[s] || s.replace("_", " ")) + "</span>"; }
+
+  /* ----- project list ----- */
+  function paneProjects() {
+    S.proj = null;
+    $("#pane").innerHTML = '<div class="bar"><button class="btn btn-gold btn-sm" id="addPj">+ New project</button><select id="pjf"><option value="">All projects</option>' +
+      PSTATUS.map(function (s) { return '<option value="' + s[0] + '"' + (S.pjF === s[0] ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + '</select></div><div class="rows" id="pjrows"><p class="empty">Loading…</p></div>';
+    $("#addPj").onclick = function () { projectForm(); };
+    $("#pjf").onchange = function () { S.pjF = this.value; paneProjects(); };
+    var q = sb.from("hk_projects").select("*").order("created_at", { ascending: false }).limit(200);
+    if (S.pjF) q = q.eq("status", S.pjF);
+    Promise.all([q, sb.from("hk_assignments").select("project_id,status"), sb.from("hk_payments").select("project_id,direction,amount")]).then(function (r) {
+      unwrap(r[0]); unwrap(r[1]); unwrap(r[2]);
+      var tot = {}, ok = {}, paid = {};
+      r[1].data.forEach(function (a) { tot[a.project_id] = (tot[a.project_id] || 0) + 1; if (a.status === "approved") ok[a.project_id] = (ok[a.project_id] || 0) + 1; });
+      r[2].data.forEach(function (p) { if (p.direction === "in") paid[p.project_id] = (paid[p.project_id] || 0) + Number(p.amount); });
+      $("#pjrows").innerHTML = r[0].data.length ? r[0].data.map(function (p) {
+        var pct = tot[p.id] ? Math.round(100 * (ok[p.id] || 0) / tot[p.id]) : 0;
+        return '<div class="row"><div class="grow"><b>' + esc(p.title) + ' <small>' + esc(p.ref) + "</small></b><small>" + esc(p.client_name) + (p.site_location ? " · " + esc(p.site_location) : "") +
+          " · " + (ok[p.id] || 0) + "/" + (tot[p.id] || 0) + " crafts approved (" + pct + "%) · received " + money(paid[p.id]) + " of " + money(p.contract_value) + '</small><div class="pbar"><i style="width:' + pct + '%"></i></div></div>' +
+          '<span class="tag mid">' + esc((PSTATUS.filter(function (s) { return s[0] === p.status; })[0] || [0, p.status])[1]) + '</span><button class="btn btn-ghost btn-sm" data-open="' + p.id + '">Open</button></div>';
+      }).join("") : '<p class="empty">No projects yet. Create one from a client request.</p>';
+      $("#pjrows").onclick = function (e) { var b = e.target.closest("[data-open]"); if (b) { S.proj = b.dataset.open; projectDetail(); } };
+    }).catch(fail);
+  }
+
+  function projectForm(p) {
+    var isNew = !p;
+    p = p || { status: "planning", contract_value: 0 };
+    sb.from("hk_requests").select("id,ref,full_name,site_location,package,building_type,user_id,status").order("created_at", { ascending: false }).limit(200).then(function (r) {
+      var reqs = r.data || [];
+      var fields = [];
+      if (isNew) fields.push({ name: "request_id", label: "From client request", type: "select", full: true, hint: "Pick the request this build comes from. Name, plot and package are copied in.", options: [["", "None (enter manually)"]].concat(reqs.map(function (q) { return [q.id, q.ref + " · " + q.full_name]; })) });
+      fields = fields.concat([
+        { name: "title", label: "Project title *", required: true, value: p.title, hint: "e.g. 4 bedroom duplex, Uyo" },
+        { name: "client_name", label: "Client name", value: p.client_name },
+        { name: "site_location", label: "Plot location", value: p.site_location },
+        { name: "package", label: "Package", value: p.package },
+        { name: "contract_value", label: "Contract value (NGN)", type: "number", value: p.contract_value, min: 0 },
+        { name: "status", label: "Status", type: "select", options: PSTATUS, value: p.status },
+        { name: "start_date", label: "Start date", type: "date", value: p.start_date },
+        { name: "target_date", label: "Target completion", type: "date", value: p.target_date },
+        { name: "notes", label: "Private notes", type: "textarea", full: true, value: p.notes }
+      ]);
+      openForm({
+        title: isNew ? "New project" : "Edit project", fields: fields,
+        onSave: function (v) {
+          var rq = isNew && v.request_id ? reqs.filter(function (x) { return x.id === v.request_id; })[0] : null;
+          var row = { title: v.title, client_name: v.client_name || (rq && rq.full_name) || "", site_location: v.site_location || (rq && rq.site_location) || null,
+            package: v.package || (rq && rq.package) || null, contract_value: Number(v.contract_value) || 0, status: v.status,
+            start_date: v.start_date || null, target_date: v.target_date || null, notes: v.notes || null };
+          if (!row.client_name) throw new Error("Enter the client name");
+          if (isNew) { row.request_id = rq ? rq.id : null; row.client_id = rq ? rq.user_id : null; row.building_type = rq ? rq.building_type : null; }
+          if (!isNew && v.status === "handed_over" && p.status !== "handed_over") row.handed_over_at = new Date().toISOString();
+          var q = isNew ? sb.from("hk_projects").insert(row).select("id").single() : sb.from("hk_projects").update(row).eq("id", p.id).select("id").single();
+          return q.then(unwrap).then(function (x) {
+            var id = x.data.id;
+            var pre = isNew ? sb.from("hk_project_stages").insert(PHASES.map(function (ph, i) { return { project_id: id, phase: ph[0], sort_order: i }; })).then(unwrap) : Promise.resolve();
+            return pre.then(function () { return logAct(id, isNew ? "Project created" : "Project updated", row.title); }).then(function () {
+              toast("Saved"); S.proj = id; projectDetail();
+            });
+          });
+        },
+        onDelete: isNew ? null : function () { return sb.from("hk_projects").delete().eq("id", p.id).then(unwrap).then(function () { toast("Deleted"); paneProjects(); loadCrafts(); }); },
+        confirmDelete: "Delete this project with all its stages, payments, snags and assignments?"
+      });
+    });
+  }
+
+  /* ----- project detail ----- */
+  function projectDetail() {
+    var id = S.proj;
+    $("#pane").innerHTML = '<p class="empty">Loading…</p>';
+    Promise.all([
+      sb.from("hk_projects").select("*").eq("id", id).single(),
+      sb.from("hk_project_stages").select("*").eq("project_id", id).order("sort_order"),
+      sb.from("hk_assignments").select("*,hk_craftsmen(full_name,city,state),hk_crafts(name)").eq("project_id", id).order("created_at"),
+      sb.from("hk_payments").select("*").eq("project_id", id).order("paid_at", { ascending: false }),
+      sb.from("hk_inspections").select("*").eq("project_id", id).order("inspected_at", { ascending: false }),
+      sb.from("hk_snags").select("*").eq("project_id", id).order("created_at", { ascending: false }),
+      sb.from("hk_activity").select("*").eq("project_id", id).order("created_at", { ascending: false }).limit(25)
+    ]).then(function (r) {
+      r.forEach(unwrap);
+      var p = r[0].data, stages = r[1].data, asn = r[2].data, pays = r[3].data, insp = r[4].data, snags = r[5].data, acts = r[6].data;
+      var ids = asn.map(function (a) { return a.id; }), mids = asn.map(function (a) { return a.craftsman_id; });
+      return Promise.all([
+        ids.length ? sb.from("hk_assignment_media").select("*").in("assignment_id", ids) : { data: [] },
+        mids.length ? sb.from("hk_craftsmen_private").select("craftsman_id,phone").in("craftsman_id", mids) : { data: [] }
+      ]).then(function (x) {
+        var media = {}, phones = {};
+        (x[0].data || []).forEach(function (m) { (media[m.assignment_id] = media[m.assignment_id] || []).push(m); });
+        (x[1].data || []).forEach(function (m) { phones[m.craftsman_id] = m.phone; });
+        S.pd = { p: p, stages: stages, asn: asn, pays: pays, snags: snags, media: media, phones: phones };
+        var inT = 0, outT = 0; pays.forEach(function (y) { if (y.direction === "in") inT += Number(y.amount); else outT += Number(y.amount); });
+        var ok = asn.filter(function (a) { return a.status === "approved"; }).length;
+        var openSn = snags.filter(function (s) { return s.status === "open"; }).length;
+        var committed = asn.reduce(function (t, a) { return t + Number(a.agreed_amount || 0); }, 0);
+        var h = '<div class="bar"><button class="btn btn-ghost btn-sm" id="pjBack">← All projects</button><button class="btn btn-ghost btn-sm" id="pjEdit">Edit project</button></div>' +
+          '<div class="req"><h4><span>' + esc(p.title) + ' <small style="color:var(--muted)">' + esc(p.ref) + "</small></span>" + '<span class="tag mid">' + esc((PSTATUS.filter(function (s) { return s[0] === p.status; })[0] || [0, p.status])[1]) + "</span></h4>" +
+          "<dl><dt>Client</dt><dd>" + esc(p.client_name) + (p.client_id ? " (has portal account)" : " (no portal account linked)") + "</dd>" +
+          (p.site_location ? "<dt>Plot</dt><dd>" + esc(p.site_location) + "</dd>" : "") + (p.package ? "<dt>Package</dt><dd>" + esc(p.package) + "</dd>" : "") +
+          "<dt>Dates</dt><dd>" + (dstr(p.start_date) || "not set") + " to " + (dstr(p.target_date) || "not set") + "</dd></dl></div>" +
+          '<div class="kpis"><div class="kpi"><b>' + money(p.contract_value) + "</b><span>Contract value</span></div><div class=\"kpi\"><b>" + money(inT) + "</b><span>Received from client</span></div>" +
+          '<div class="kpi"><b>' + money(Number(p.contract_value) - inT) + "</b><span>Balance due</span></div><div class=\"kpi\"><b>" + money(outT) + "</b><span>Paid to craftsmen</span></div>" +
+          '<div class="kpi"><b>' + money(committed - outT) + "</b><span>Craftsmen still owed</span></div><div class=\"kpi\"><b>" + ok + "/" + asn.length + "</b><span>Crafts approved</span></div>" +
+          '<div class="kpi"><b>' + openSn + "</b><span>Open snags</span></div></div>";
+        h += '<h3 class="sub">Stages</h3><div class="rows">' + stages.map(function (s) {
+          return '<div class="row"><div class="grow"><b>' + esc(phaseName(s.phase)) + "</b><small>Amount due " + money(s.amount_due) + (s.due_date ? " · due " + dstr(s.due_date) : "") + (s.completed_at ? " · done " + dstr(s.completed_at) : "") + "</small></div>" + tagFor(s.status) + '<button class="btn btn-ghost btn-sm" data-stage="' + s.id + '">Edit</button></div>';
+        }).join("") + "</div>";
+        h += '<h3 class="sub">Engaged craftsmen</h3><div class="bar"><button class="btn btn-gold btn-sm" id="engage">+ Engage craftsman</button></div><div class="rows" id="asnrows">' +
+          (asn.length ? asn.map(function (a) { return asnRow(a, media[a.id], phones[a.craftsman_id], false); }).join("") : '<p class="empty">No craftsmen engaged on this project yet.</p>') + "</div>";
+        h += '<h3 class="sub">Payments</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addPay">+ Record payment</button></div><div class="rows">' +
+          (pays.length ? pays.map(function (y) {
+            return '<div class="row"><div class="grow"><b>' + (y.direction === "in" ? "Received " : "Paid out ") + money(y.amount) + "</b><small>" + dstr(y.paid_at) + (y.method ? " · " + esc(y.method) : "") + (y.reference ? " · ref " + esc(y.reference) : "") + (y.note ? " · " + esc(y.note) : "") + '</small></div><button class="btn btn-ghost btn-sm" data-delpay="' + y.id + '">Remove</button></div>';
+          }).join("") : '<p class="empty">No payments recorded.</p>') + "</div>";
+        h += '<h3 class="sub">Inspections</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addInsp">+ Log inspection</button></div><div class="rows">' +
+          (insp.length ? insp.map(function (i) {
+            return '<div class="row"><div class="grow"><b>' + (i.phase ? esc(phaseName(i.phase)) : "General") + "</b><small>" + dstr(i.inspected_at) + (i.inspector ? " · " + esc(i.inspector) : "") + (i.notes ? " · " + esc(i.notes) : "") + "</small></div>" + tagFor(i.result) + '<button class="btn btn-ghost btn-sm" data-delinsp="' + i.id + '">Remove</button></div>';
+          }).join("") : '<p class="empty">No inspections logged.</p>') + "</div>";
+        h += '<h3 class="sub">Snag list</h3><div class="bar"><button class="btn btn-gold btn-sm" id="addSnag">+ Add snag</button></div><div class="rows">' +
+          (snags.length ? snags.map(function (s) {
+            return '<div class="row' + (s.status === "verified" ? " off" : "") + '"><div class="grow"><b>' + esc(s.title) + "</b><small>" + esc(s.severity) + (s.detail ? " · " + esc(s.detail) : "") + '</small></div><span class="tag ' + (s.status === "open" ? "off" : "on") + '">' + s.status + "</span>" +
+              (s.status === "open" ? '<button class="btn btn-ghost btn-sm" data-snag="' + s.id + '" data-to="fixed">Mark fixed</button>' : s.status === "fixed" ? '<button class="btn btn-ghost btn-sm" data-snag="' + s.id + '" data-to="verified">Verify</button>' : "") +
+              '<button class="btn btn-ghost btn-sm" data-delsnag="' + s.id + '">Remove</button></div>';
+          }).join("") : '<p class="empty">No snags. Add them during handover inspection.</p>') + "</div>";
+        h += '<h3 class="sub">Recent activity</h3><div class="rows">' + (acts.length ? acts.map(function (a) {
+          return '<div class="row"><div class="grow"><b>' + esc(a.action) + "</b><small>" + new Date(a.created_at).toLocaleString() + " · " + esc(a.actor || "") + (a.detail ? " · " + esc(a.detail) : "") + "</small></div></div>";
+        }).join("") : '<p class="empty">Nothing logged yet.</p>') + "</div>";
+        $("#pane").innerHTML = h;
+        $("#pjBack").onclick = paneProjects; $("#pjEdit").onclick = function () { projectForm(p); };
+        $("#engage").onclick = function () { engageForm(p); };
+        $("#addPay").onclick = function () { payForm(p, asn); };
+        $("#addInsp").onclick = function () { inspForm(p); };
+        $("#addSnag").onclick = function () { snagForm(p, asn); };
+        $("#asnrows").onclick = function (e) { asnClick(e, asn, media, projectDetail); };
+        if (S.pdH) $("#pane").removeEventListener("click", S.pdH);
+        S.pdH = function (e) {
+          var t = e.target.closest("[data-stage],[data-delpay],[data-delinsp],[data-snag],[data-delsnag]"); if (!t) return;
+          if (t.dataset.stage) return stageForm(stages.filter(function (s) { return s.id === t.dataset.stage; })[0], p);
+          var go = function (q, msg) { q.then(unwrap).then(function () { return logAct(p.id, msg); }).then(function () { projectDetail(); loadCrafts(); }).catch(fail); };
+          if (t.dataset.delpay && confirm("Remove this payment record?")) go(sb.from("hk_payments").delete().eq("id", t.dataset.delpay), "Payment record removed");
+          if (t.dataset.delinsp && confirm("Remove this inspection?")) go(sb.from("hk_inspections").delete().eq("id", t.dataset.delinsp), "Inspection removed");
+          if (t.dataset.delsnag && confirm("Remove this snag?")) go(sb.from("hk_snags").delete().eq("id", t.dataset.delsnag), "Snag removed");
+          if (t.dataset.snag) go(sb.from("hk_snags").update({ status: t.dataset.to, resolved_at: t.dataset.to === "open" ? null : new Date().toISOString() }).eq("id", t.dataset.snag), "Snag marked " + t.dataset.to);
+        };
+        $("#pane").addEventListener("click", S.pdH);
+      });
+    }).catch(fail);
+  }
+
+  function stageForm(s, p) {
+    openForm({
+      title: phaseName(s.phase), fields: [
+        { name: "status", label: "Stage status", type: "select", options: [["pending", "Pending"], ["in_progress", "In progress"], ["done", "Done"]], value: s.status },
+        { name: "amount_due", label: "Client payment due at this stage (NGN)", type: "number", value: s.amount_due, min: 0 },
+        { name: "due_date", label: "Payment due date", type: "date", value: s.due_date }
+      ],
+      onSave: function (v) {
+        var row = { status: v.status, amount_due: Number(v.amount_due) || 0, due_date: v.due_date || null, completed_at: v.status === "done" ? (s.completed_at || new Date().toISOString()) : null };
+        return sb.from("hk_project_stages").update(row).eq("id", s.id).then(unwrap).then(function () { return logAct(p.id, "Stage " + phaseName(s.phase) + " set to " + v.status); }).then(function () { toast("Saved"); projectDetail(); });
+      }
+    });
+  }
+
+  /* ----- engage a craftsman: step 1 craft, step 2 person ----- */
+  function engageForm(p, asn) {
+    var edit = asn && asn.id;
+    if (edit) return assignDetails(p, asn, asn.craftsman_id, asn.craft_id);
+    openForm({
+      title: "Engage craftsman: choose craft", saveLabel: "Next", fields: [
+        { name: "craft_id", label: "Craft", type: "select", full: true, options: S.crafts.map(function (c) { return [c.id, c.name]; }), value: S.lastCraft || (S.crafts[0] && S.crafts[0].id) }
+      ],
+      onSave: function (v) {
+        S.lastCraft = v.craft_id;
+        return sb.from("hk_craftsmen").select("id,full_name,city,state").eq("craft_id", v.craft_id).eq("is_active", true).order("full_name").limit(300).then(unwrap).then(function (r) {
+          if (!r.data.length) throw new Error("No craftsmen under this craft yet. Add one in the Craftsmen tab.");
+          setTimeout(function () { assignDetails(p, null, null, v.craft_id, r.data); }, 60);
+        });
+      }
+    });
+  }
+  function assignDetails(p, a, manId, craftId, men) {
+    var go = function (list) {
+      var craft = S.crafts.filter(function (c) { return c.id === craftId; })[0];
+      openForm({
+        title: (a ? "Edit assignment" : "Engage: " + (craft ? craft.name : "craftsman")), fields: [
+          { name: "craftsman_id", label: "Craftsman", type: "select", full: true, value: manId, options: list.map(function (m) { return [m.id, m.full_name + (m.city ? " · " + m.city : "")]; }) },
+          { name: "phase", label: "Build stage", type: "select", value: (a && a.phase) || (craft && craft.phase) || "structure", options: PHASES },
+          { name: "agreed_amount", label: "Agreed amount (NGN)", type: "number", min: 0, value: a ? a.agreed_amount : 0 },
+          { name: "scope", label: "Scope of work", type: "textarea", full: true, value: a && a.scope, hint: "What exactly this person must deliver" }
+        ],
+        onSave: function (v) {
+          var row = { craftsman_id: v.craftsman_id, phase: v.phase, agreed_amount: Number(v.agreed_amount) || 0, scope: v.scope || null };
+          var man = list.filter(function (m) { return m.id === v.craftsman_id; })[0];
+          var q;
+          if (a) q = sb.from("hk_assignments").update(row).eq("id", a.id);
+          else { row.project_id = p.id; row.craft_id = craftId; q = sb.from("hk_assignments").insert(row); }
+          return q.then(unwrap).then(function () { return logAct(p.id, a ? "Assignment updated" : "Craftsman engaged", (craft ? craft.name : "") + (man ? ": " + man.full_name : "")); }).then(function () { toast("Saved"); (S.proj ? projectDetail : paneEngaged)(); loadCrafts(); });
+        },
+        onDelete: a ? function () { return sb.from("hk_assignments").delete().eq("id", a.id).then(unwrap).then(function () { return logAct(p.id, "Assignment removed"); }).then(function () { toast("Removed"); (S.proj ? projectDetail : paneEngaged)(); loadCrafts(); }); } : null,
+        confirmDelete: "Remove this craftsman from the project? Delivery photos are removed too."
+      });
+    };
+    if (men) return go(men);
+    sb.from("hk_craftsmen").select("id,full_name,city,state").eq("craft_id", craftId).order("full_name").limit(300).then(function (r) { go(r.data || []); });
+  }
+
+  /* ----- assignment rows and actions ----- */
+  function asnRow(a, media, phone, showProj) {
+    var m = a.hk_craftsmen || {}, ph = phone ? String(phone).replace(/[^\d+]/g, "") : "";
+    var photos = (media || []).map(function (x) { var u = safeUrl(x.url); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img class="thumb" src="' + esc(u) + '" alt="' + esc(x.caption || "Delivery photo") + '" loading="lazy"></a>' : ""; }).join("");
+    var act = { engaged: [["start", "Start work"], ["deliver", "Mark delivered"]], in_progress: [["deliver", "Mark delivered"]], delivered: [["approve", "Approve"], ["reject", "Reject"]],
+      approved: [[a.show_to_client ? "hide" : "show", a.show_to_client ? "Hide from client" : "Show to client"]], rejected: [["start", "Back to work"]] }[a.status] || [];
+    return '<div class="row asn" data-id="' + a.id + '"><div class="grow"><b>' + esc(m.full_name || "Craftsman") + " <small>" + esc((a.hk_crafts && a.hk_crafts.name) || "") + (a.phase ? " · " + esc(phaseName(a.phase)) : "") + "</small></b>" +
+      "<small>" + (showProj && a.hk_projects ? esc(a.hk_projects.ref) + " · " + esc(a.hk_projects.title) + " · " : "") + "Agreed " + money(a.agreed_amount) + (a.engaged_at ? " · engaged " + dstr(a.engaged_at) : "") + (a.delivered_at ? " · delivered " + dstr(a.delivered_at) : "") + (a.approved_at ? " · approved " + dstr(a.approved_at) : "") + (a.status === "approved" ? (a.show_to_client ? " · visible to client" : " · hidden from client") : "") + "</small>" +
+      (a.scope ? "<small>Scope: " + esc(a.scope) + "</small>" : "") + (a.delivery_note ? "<small>Delivery note: " + esc(a.delivery_note) + "</small>" : "") + (a.reject_reason ? "<small>Rejected: " + esc(a.reject_reason) + "</small>" : "") +
+      (photos ? '<div class="thumbs">' + photos + "</div>" : "") + "</div>" + tagFor(a.status) +
+      '<div class="acts">' + act.map(function (x) { return '<button class="btn ' + (x[0] === "approve" ? "btn-gold" : "btn-ghost") + ' btn-sm" data-a="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
+      (ph ? '<a class="btn btn-ghost btn-sm" href="tel:' + esc(ph) + '">Call</a>' : "") + '<button class="btn btn-ghost btn-sm" data-a="edit">Edit</button><button class="btn btn-ghost btn-sm" data-a="photos">Add photos</button></div></div>';
+  }
+  function setAsn(a, patch, msg, refresh) {
+    return sb.from("hk_assignments").update(patch).eq("id", a.id).then(unwrap).then(function () { return logAct(a.project_id, msg, (a.hk_craftsmen && a.hk_craftsmen.full_name) || ""); }).then(function () { toast(msg); refresh(); loadCrafts(); }).catch(fail);
+  }
+  function asnClick(e, list, media, refresh) {
+    var b = e.target.closest("[data-a]"); if (!b) return;
+    var a = list.filter(function (x) { return x.id === b.closest(".asn").dataset.id; })[0]; if (!a) return;
+    var k = b.dataset.a, now = new Date().toISOString();
+    if (k === "start") return setAsn(a, { status: "in_progress", started_at: a.started_at || now, reject_reason: null }, "Work started", refresh);
+    if (k === "hide" || k === "show") return setAsn(a, { show_to_client: k === "show" }, k === "show" ? "Shown to client" : "Hidden from client", refresh);
+    if (k === "edit") return db(a.project_id, function (p) { assignDetails(p, a, a.craftsman_id, a.craft_id); });
+    if (k === "deliver" || k === "photos") return deliverForm(a, k === "photos", refresh);
+    if (k === "approve") {
+      var n = (media[a.id] || []).length;
+      return openForm({
+        title: "Approve this delivery", saveLabel: "Approve", fields: [
+          { name: "show", label: "Show this finished craft to the client", type: "checkbox", value: true, hint: n ? n + " photo(s) will be visible with it." : "No photos attached yet. The client will see the craft name and your note only." },
+          { name: "note", label: "Note for the client (optional)", type: "textarea", full: true, value: a.delivery_note }
+        ],
+        onSave: function (v) { return setAsn(a, { status: "approved", approved_at: now, show_to_client: v.show, delivery_note: v.note || null, reject_reason: null }, "Delivery approved", refresh); }
+      });
+    }
+    if (k === "reject") return openForm({
+      title: "Reject this delivery", saveLabel: "Reject", fields: [{ name: "why", label: "What must be fixed *", type: "textarea", full: true, required: true }],
+      onSave: function (v) { return setAsn(a, { status: "rejected", reject_reason: v.why, show_to_client: false }, "Delivery rejected", refresh); }
+    });
+  }
+  function db(pid, cb) { sb.from("hk_projects").select("*").eq("id", pid).single().then(function (r) { if (r.error) return fail(r.error); cb(r.data); }); }
+
+  function deliverForm(a, photosOnly, refresh) {
+    openModal("<h3 style='margin-bottom:1rem'>" + (photosOnly ? "Add photos" : "Mark as delivered") + '</h3><form id="dfm"><div class="form-grid">' +
+      (photosOnly ? "" : '<div class="field full"><label for="d_note">Delivery note</label><textarea id="d_note">' + esc(a.delivery_note || "") + "</textarea></div>") +
+      '<div class="field full"><label for="d_files">Proof photos (JPG, PNG or WebP, up to 8)</label><input id="d_files" type="file" multiple accept="image/jpeg,image/png,image/webp"></div>' +
+      '<div class="field full"><label for="d_cap">Caption (optional)</label><input id="d_cap" maxlength="120"></div></div>' +
+      '<div style="margin-top:1.2rem"><button class="btn btn-gold" id="d_save" type="submit">' + (photosOnly ? "Upload" : "Mark delivered") + "</button></div></form>");
+    $("#dfm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var files = Array.prototype.slice.call($("#d_files").files).slice(0, 8), cap = $("#d_cap").value.trim() || null;
+      if (photosOnly && !files.length) return toast("Choose at least one photo", true);
+      $("#d_save").disabled = true;
+      Promise.all(files.map(function (f) { return uploadImage(f, "deliveries/" + a.project_id); })).then(function (urls) {
+        var ins = urls.length ? sb.from("hk_assignment_media").insert(urls.map(function (u) { return { assignment_id: a.id, url: u, caption: cap }; })).then(unwrap) : Promise.resolve();
+        return ins.then(function () {
+          if (photosOnly) return logAct(a.project_id, "Photos added", urls.length + " photo(s)");
+          return sb.from("hk_assignments").update({ status: "delivered", delivered_at: new Date().toISOString(), delivery_note: $("#d_note").value.trim() || null }).eq("id", a.id).then(unwrap)
+            .then(function () { return logAct(a.project_id, "Marked delivered", (a.hk_craftsmen && a.hk_craftsmen.full_name) || ""); });
+        });
+      }).then(function () { closeModal(); toast(photosOnly ? "Photos added" : "Marked delivered. Waiting for your approval"); refresh(); loadCrafts(); }).catch(function (err) { $("#d_save").disabled = false; fail(err); });
+    });
+  }
+
+  /* ----- payment, inspection, snag forms ----- */
+  function payForm(p, asn) {
+    openForm({
+      title: "Record payment", fields: [
+        { name: "direction", label: "Type", type: "select", options: [["in", "Received from client"], ["out", "Paid to craftsman or supplier"]] },
+        { name: "amount", label: "Amount (NGN) *", type: "number", required: true, min: 0, step: "0.01" },
+        { name: "paid_at", label: "Date", type: "date", value: new Date().toISOString().slice(0, 10) },
+        { name: "method", label: "Method", value: "", hint: "Transfer, cash, PalmPay and so on" },
+        { name: "assignment_id", label: "For which craftsman (optional)", type: "select", full: true, options: [["", "None"]].concat(asn.map(function (a) { return [a.id, ((a.hk_craftsmen || {}).full_name || "") + " · " + ((a.hk_crafts || {}).name || "")]; })) },
+        { name: "reference", label: "Reference", value: "" }, { name: "note", label: "Note", value: "" }
+      ],
+      onSave: function (v) {
+        var amt = Number(v.amount); if (!(amt > 0)) throw new Error("Enter an amount");
+        return sb.from("hk_payments").insert({ project_id: p.id, direction: v.direction, amount: amt, paid_at: v.paid_at || undefined, method: v.method || null, assignment_id: v.assignment_id || null, reference: v.reference || null, note: v.note || null })
+          .then(unwrap).then(function () { return logAct(p.id, v.direction === "in" ? "Payment received" : "Payment made", money(amt)); }).then(function () { toast("Recorded"); projectDetail(); loadCrafts(); });
+      }
+    });
+  }
+  function inspForm(p) {
+    openForm({
+      title: "Log inspection", fields: [
+        { name: "phase", label: "Stage", type: "select", options: [["", "General"]].concat(PHASES) },
+        { name: "result", label: "Result", type: "select", options: [["pass", "Pass"], ["partial", "Pass with issues"], ["fail", "Fail"]] },
+        { name: "inspector", label: "Inspector" }, { name: "inspected_at", label: "Date", type: "date", value: new Date().toISOString().slice(0, 10) },
+        { name: "notes", label: "Findings", type: "textarea", full: true }
+      ],
+      onSave: function (v) {
+        return sb.from("hk_inspections").insert({ project_id: p.id, phase: v.phase || null, result: v.result, inspector: v.inspector || null, inspected_at: v.inspected_at || undefined, notes: v.notes || null })
+          .then(unwrap).then(function () { return logAct(p.id, "Inspection " + v.result, v.phase ? phaseName(v.phase) : "General"); }).then(function () { toast("Logged"); projectDetail(); });
+      }
+    });
+  }
+  function snagForm(p, asn) {
+    openForm({
+      title: "Add snag", fields: [
+        { name: "title", label: "Defect *", required: true, full: true, hint: "e.g. Hairline crack above kitchen window" },
+        { name: "severity", label: "Severity", type: "select", options: [["minor", "Minor"], ["major", "Major"], ["critical", "Critical"]] },
+        { name: "assignment_id", label: "Craftsman responsible", type: "select", options: [["", "Unassigned"]].concat(asn.map(function (a) { return [a.id, ((a.hk_craftsmen || {}).full_name || "") + " · " + ((a.hk_crafts || {}).name || "")]; })) },
+        { name: "detail", label: "Details", type: "textarea", full: true }
+      ],
+      onSave: function (v) {
+        return sb.from("hk_snags").insert({ project_id: p.id, title: v.title, severity: v.severity, assignment_id: v.assignment_id || null, detail: v.detail || null })
+          .then(unwrap).then(function () { return logAct(p.id, "Snag added", v.title); }).then(function () { toast("Added"); projectDetail(); loadCrafts(); });
+      }
+    });
+  }
+
+  /* ----- Engaged craftsmen tab (all projects, approval queue first) ----- */
+  function paneEngaged() {
+    S.proj = null;
+    var f = S.asnF == null ? "delivered" : S.asnF;
+    $("#pane").innerHTML = '<div class="bar"><select id="asf"><option value="">All engagements</option>' + Object.keys(ASTATUS).map(function (k) { return '<option value="' + k + '"' + (f === k ? " selected" : "") + ">" + ASTATUS[k] + "</option>"; }).join("") +
+      '</select><button class="btn btn-gold btn-sm" id="engBtn">+ Engage craftsman</button></div><div class="rows" id="arows"><p class="empty">Loading…</p></div>';
+    $("#asf").onchange = function () { S.asnF = this.value; paneEngaged(); };
+    $("#engBtn").onclick = function () {
+      sb.from("hk_projects").select("*").in("status", ["planning", "active", "on_hold"]).order("created_at", { ascending: false }).then(function (r) {
+        if (r.error) return fail(r.error);
+        if (!r.data.length) return toast("Create a project first", true);
+        openForm({ title: "Choose project", saveLabel: "Next", fields: [{ name: "pid", label: "Project", type: "select", full: true, options: r.data.map(function (p) { return [p.id, p.ref + " · " + p.title]; }) }],
+          onSave: function (v) { var p = r.data.filter(function (x) { return x.id === v.pid; })[0]; setTimeout(function () { engageForm(p); }, 60); } });
+      });
+    };
+    var q = sb.from("hk_assignments").select("*,hk_craftsmen(full_name,city,state),hk_crafts(name),hk_projects(ref,title,client_name)").order("created_at", { ascending: false }).limit(150);
+    if (f) q = q.eq("status", f);
+    q.then(function (r) {
+      unwrap(r);
+      var asn = r.data, ids = asn.map(function (a) { return a.id; }), mids = asn.map(function (a) { return a.craftsman_id; });
+      return Promise.all([ids.length ? sb.from("hk_assignment_media").select("*").in("assignment_id", ids) : { data: [] }, mids.length ? sb.from("hk_craftsmen_private").select("craftsman_id,phone").in("craftsman_id", mids) : { data: [] }]).then(function (x) {
+        var media = {}, phones = {};
+        (x[0].data || []).forEach(function (m) { (media[m.assignment_id] = media[m.assignment_id] || []).push(m); });
+        (x[1].data || []).forEach(function (m) { phones[m.craftsman_id] = m.phone; });
+        $("#arows").innerHTML = asn.length ? asn.map(function (a) { return asnRow(a, media[a.id], phones[a.craftsman_id], true); }).join("") : '<p class="empty">' + (f === "delivered" ? "Nothing is waiting for your approval." : "No engagements found.") + "</p>";
+        $("#arows").onclick = function (e) {
+          var o = e.target.closest("[data-a]");
+          if (o && o.dataset.a === "edit") { var a = asn.filter(function (y) { return y.id === o.closest(".asn").dataset.id; })[0]; return db(a.project_id, function (p) { assignDetails(p, a, a.craftsman_id, a.craft_id); }); }
+          asnClick(e, asn, media, paneEngaged);
+        };
+      });
+    }).catch(fail);
+  }
+
+  /* ----- Payments tab ----- */
+  function panePayments() {
+    S.proj = null;
+    $("#pane").innerHTML = '<div class="kpis" id="pk"></div><div class="rows" id="prow"><p class="empty">Loading…</p></div>';
+    Promise.all([sb.from("hk_payments").select("*,hk_projects(ref,title)").order("paid_at", { ascending: false }).limit(150), sb.from("hk_projects").select("contract_value,status"), sb.from("hk_payments").select("direction,amount")]).then(function (r) {
+      r.forEach(unwrap);
+      var inT = 0, outT = 0; r[2].data.forEach(function (y) { if (y.direction === "in") inT += Number(y.amount); else outT += Number(y.amount); });
+      var contracts = r[1].data.filter(function (p) { return p.status !== "cancelled"; }).reduce(function (t, p) { return t + Number(p.contract_value); }, 0);
+      $("#pk").innerHTML = [[money(contracts), "Total contract value"], [money(inT), "Received"], [money(contracts - inT), "Still to collect"], [money(outT), "Paid to craftsmen"], [money(inT - outT), "Cash position"]]
+        .map(function (k) { return '<div class="kpi"><b>' + k[0] + "</b><span>" + k[1] + "</span></div>"; }).join("");
+      $("#prow").innerHTML = r[0].data.length ? r[0].data.map(function (y) {
+        return '<div class="row"><div class="grow"><b>' + (y.direction === "in" ? "Received " : "Paid out ") + money(y.amount) + "</b><small>" + dstr(y.paid_at) + " · " + esc(y.hk_projects ? y.hk_projects.ref + " " + y.hk_projects.title : "") + (y.method ? " · " + esc(y.method) : "") + (y.reference ? " · ref " + esc(y.reference) : "") + "</small></div></div>";
+      }).join("") : '<p class="empty">No payments yet. Record them inside a project.</p>';
+    }).catch(fail);
+  }
+
+  /* ----- Activity tab ----- */
+  function paneActivity() {
+    S.proj = null;
+    $("#pane").innerHTML = '<div class="rows" id="actrows"><p class="empty">Loading…</p></div>';
+    sb.from("hk_activity").select("*,hk_projects(ref)").order("created_at", { ascending: false }).limit(150).then(function (r) {
+      if (r.error) return fail(r.error);
+      $("#actrows").innerHTML = r.data.length ? r.data.map(function (a) {
+        return '<div class="row"><div class="grow"><b>' + esc(a.action) + "</b><small>" + new Date(a.created_at).toLocaleString() + (a.hk_projects ? " · " + esc(a.hk_projects.ref) : "") + " · " + esc(a.actor || "") + (a.detail ? " · " + esc(a.detail) : "") + "</small></div></div>";
+      }).join("") : '<p class="empty">No activity yet.</p>';
     });
   }
 

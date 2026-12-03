@@ -255,3 +255,12 @@ body.admin{background:#070d24}
 @keyframes hop{0%,60%,100%{transform:translateY(0)}72%{transform:translateY(-8px)}84%{transform:translateY(0)}92%{transform:translateY(-3px)}}
 .login img,.brand img,.top img{animation:coin 6s linear infinite}
 .login .btn-gold{animation:hop 3.4s ease-in-out infinite}
+
+.row .tag.mid{background:rgba(245,197,66,.14);border-color:var(--gold)}
+.sub{margin:1.6rem 0 .6rem;font-size:1.05rem;color:var(--gold)}
+.pbar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:.5rem;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--gold)}
+.thumbs{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+.thumb{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.15)}
+.row .grow small{display:block}
+.row.asn{align-items:flex-start;flex-wrap:wrap}

@@ -190,3 +190,16 @@ language sql stable security definer set search_path = ''
 as $$ select m.craft_id, count(*)::bigint from public.hk_craftsmen m where m.is_active and (select auth.uid()) is not null group by m.craft_id $$;
 revoke execute on function public.hk_craft_counts() from public, anon;
 grant execute on function public.hk_craft_counts() to authenticated;
+
+
+-- =====================================================================
+-- Projects, engaged craftsmen, delivery approval, payments, snags, log
+-- Clients see only their own project, their received payments and
+-- approved + released craft work (via hk_my_completed_work, which hides
+-- craftsman identity and amounts). Everything else is admin only.
+-- =====================================================================
+-- Tables: hk_projects, hk_project_stages, hk_assignments (engaged ->
+-- in_progress -> delivered -> approved | rejected), hk_assignment_media,
+-- hk_payments, hk_inspections, hk_snags, hk_activity.
+-- Applied to the live project as migration "hk_projects_engagement_workflow".
+-- Copy that migration's SQL here when rebuilding from scratch.

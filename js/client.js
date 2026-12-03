@@ -239,6 +239,44 @@
     wiz._seen = wiz.step;
   }
 
+
+  /* ---------- my build: stages, payments and approved craft work ---------- */
+  const naira = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
+  async function renderBuilds(holder) {
+    const [pr, sr, pay, wk] = await Promise.all([
+      sb.from("hk_projects").select("id,ref,title,site_location,status,contract_value,start_date,target_date").eq("client_id", user.id).neq("status", "cancelled").order("created_at", { ascending: false }),
+      sb.from("hk_project_stages").select("project_id,phase,status,amount_due,due_date,sort_order").order("sort_order"),
+      sb.from("hk_payments").select("project_id,amount").eq("direction", "in"),
+      sb.rpc("hk_my_completed_work")
+    ]);
+    if (pr.error || !pr.data || !pr.data.length) return;
+    const work = Array.isArray(wk.data) ? wk.data : [];
+    const stText = { pending: "Not started", in_progress: "In progress", done: "Completed" };
+    pr.data.forEach(p => {
+      const st = (sr.data || []).filter(x => x.project_id === p.id);
+      const paid = (pay.data || []).filter(x => x.project_id === p.id).reduce((t, x) => t + Number(x.amount), 0);
+      const mine = work.filter(w => w.project_id === p.id);
+      const done = st.filter(x => x.status === "done").length;
+      holder.append(h("article", { class: "req reveal in build-card" },
+        h("div", { class: "req-top" }, h("span", { class: "ref", text: p.ref }), h("span", { class: "badge", text: p.status === "handed_over" ? "Handed over" : p.status === "completed" ? "Completed" : p.status === "on_hold" ? "On hold" : "Building" })),
+        h("h3", { style: { margin: ".5rem 0 .2rem", fontSize: "1.15rem" }, text: p.title }),
+        h("p", { class: "note", text: [p.site_location, p.target_date ? "Target " + new Date(p.target_date).toLocaleDateString() : ""].filter(Boolean).join(" · ") }),
+        h("div", { class: "build-money" },
+          h("div", null, h("b", { text: naira(p.contract_value) }), h("span", { text: "Contract value" })),
+          h("div", null, h("b", { text: naira(paid) }), h("span", { text: "Paid so far" })),
+          h("div", null, h("b", { text: naira(Math.max(0, Number(p.contract_value) - paid)) }), h("span", { text: "Balance" }))),
+        h("div", { class: "build-bar" }, h("i", { style: { width: (st.length ? Math.round(100 * done / st.length) : 0) + "%" } })),
+        h("div", { class: "build-stages" }, st.map(x => h("div", { class: "bs " + x.status },
+          h("b", { text: phaseLabel[x.phase] || x.phase }), h("span", { text: stText[x.status] || x.status })))),
+        h("h4", { class: "build-sub", text: "Completed craft work" }),
+        mine.length ? h("div", { class: "work-grid" }, mine.map(w => h("div", { class: "work" },
+          h("b", { text: w.craft }), h("small", { text: (phaseLabel[w.phase] || "") + (w.approved_at ? " · approved " + new Date(w.approved_at).toLocaleDateString() : "") }),
+          w.note ? h("p", { text: w.note }) : null,
+          (w.photos || []).length ? h("div", { class: "work-photos" }, w.photos.map(ph => { const u = safeImg(ph.url); return u ? h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: ph.caption || w.craft + " finished work", loading: "lazy" })) : null; })) : null)))
+        : h("p", { class: "note", text: "Finished and checked craft work will appear here once we have inspected and approved it on site." })));
+    });
+  }
+
   /* ---------- my requests ---------- */
   async function viewMine() {
     const holder = h("div", null, h("div", { class: "skeleton", style: { height: "140px" } }));
@@ -246,6 +284,7 @@
     const r = await sb.from("hk_requests").select("id,ref,status,building_type,crafts,package,site_location,budget,created_at,admin_note").eq("user_id", user.id).order("created_at", { ascending: false });
     clear(holder);
     if (r.error) return holder.append(h("div", { class: "empty", text: "Could not load your requests. Please refresh." }));
+    await renderBuilds(holder);
     if (!r.data.length) return holder.append(h("div", { class: "empty" }, h("p", { text: "You have not sent a request yet." }), h("button", { class: "btn btn-gold btn-sm", style: { marginTop: "1rem" }, type: "button", text: "Make my first request", onclick: () => viewDash("new") })));
     r.data.forEach(q => {
       const bt = catalog.buildBySlug[q.building_type];
