@@ -179,7 +179,7 @@
     });
     drawTabs(); loadCrafts().then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Payment details"], ["log", "Activity"]];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["log", "Activity"]];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
     var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
@@ -488,6 +488,9 @@
       '<div class="field"><label>Floors label</label><input id="b_floors" maxlength="60" value="' + esc(b.floors || "") + '"></div>' +
       '<div class="field full"><label>Description</label><textarea id="b_desc" maxlength="400">' + esc(b.description || "") + "</textarea></div>" +
       '<div class="field"><label>Sort order</label><input id="b_sort" type="number" value="' + esc(b.sort_order) + '"></div>' +
+      '<div class="field"><label>Price is based on</label><select id="b_pm"><option value="sqm"' + (b.pricing_mode !== "perimeter" ? " selected" : "") + '>Floor area (per sqm)</option><option value="perimeter"' + (b.pricing_mode === "perimeter" ? " selected" : "") + '>Fence length (per metre)</option></select></div>' +
+      '<div class="field"><label>Rate per sqm or per metre (NGN)</label><input id="b_rate" type="number" min="0" step="1000" value="' + esc(b.rate_main || 0) + '"></div>' +
+      '<div class="field"><label>Extra rate per room (NGN, 0 if not charged per room)</label><input id="b_room" type="number" min="0" step="1000" value="' + esc(b.rate_room || 0) + '"></div>' +
       '<div class="field check"><label>Active</label><input id="b_act" type="checkbox"' + (b.is_active ? " checked" : "") + "></div>" +
       '<div class="field full"><label>Photo (optional, replaces the drawn picture)</label><input id="b_photo" type="file" accept="image/jpeg,image/png,image/webp"></div>' +
       '<div class="field full"><label>Crafts included by default</label></div>' + groups +
@@ -499,7 +502,7 @@
       var ids = Array.prototype.map.call(document.querySelectorAll("#bf .bc:checked"), function (x) { return x.value; });
       var btn = $("#b_save"); btn.disabled = true;
       uploadImage($("#b_photo").files[0] || null, "buildings").then(function (url) {
-        var row = { name: name, floors: $("#b_floors").value.trim() || null, description: $("#b_desc").value.trim() || null, sort_order: Number($("#b_sort").value) || 0, is_active: $("#b_act").checked };
+        var row = { name: name, floors: $("#b_floors").value.trim() || null, description: $("#b_desc").value.trim() || null, sort_order: Number($("#b_sort").value) || 0, is_active: $("#b_act").checked, pricing_mode: $("#b_pm").value, rate_main: Number($("#b_rate").value) || 0, rate_room: Number($("#b_room").value) || 0 };
         if (url) row.image_url = url;
         if (isNew) row.slug = slugify(name);
         var q = isNew ? sb.from("hk_building_types").insert(row).select("id").single() : sb.from("hk_building_types").update(row).eq("id", b.id).select("id").single();
@@ -1064,14 +1067,16 @@
 
 
   /* ----- Settings tab: where clients pay ----- */
+  var PRICEKEYS = [["price_fee_pct", "SLI management fee (%)", "Added on top of build cost"], ["price_buffer_pct", "Safety allowance (%)", "Contingency added on top"], ["price_extra", "Extra amount added to every estimate (NGN)", ""], ["price_usd_rate", "Naira per US dollar", "Update this when the rate moves"], ["price_range_pct", "Estimate range (+/- %)", "Clients see a range around the estimate"]];
   var PAYKEYS = [["pay_bank", "Bank or wallet name", "e.g. PalmPay, Access Bank, Opay"], ["pay_name", "Account name", ""], ["pay_number", "Account number", ""], ["pay_note", "Instruction shown to clients", "e.g. Use your project reference as the narration, then send the receipt on WhatsApp."]];
   function paneSettings() {
+    PAYKEYS = PAYKEYS.filter(function (k) { return k[0].indexOf("pay_") === 0; }).concat(PRICEKEYS);
     S.proj = null;
     $("#pane").innerHTML = '<p class="empty">Loading…</p>';
     sb.from("hk_settings").select("key,value").then(function (r) {
       if (r.error) return fail(r.error);
       var v = {}; r.data.forEach(function (x) { v[x.key] = x.value; });
-      $("#pane").innerHTML = '<div class="req"><h4><span>Payment details clients see</span></h4><p class="hint" style="margin-bottom:1rem">Shown on each project in the client portal. Change these any time, for example when you open a business account.</p><form id="sf"><div class="form-grid">' +
+      $("#pane").innerHTML = '<div class="req"><h4><span>Pricing and payment settings</span></h4><p class="hint" style="margin-bottom:1rem">Account details show on each client project. Fee, allowance, extra amount and exchange rate drive the price estimator on the home page. Per sqm and per room rates are set on each building type.</p><form id="sf"><div class="form-grid">' +
         PAYKEYS.map(function (k) { return '<div class="field' + (k[0] === "pay_note" ? " full" : "") + '"><label for="' + k[0] + '">' + k[1] + '</label><' + (k[0] === "pay_note" ? "textarea" : "input") + ' id="' + k[0] + '" maxlength="300"' + (k[0] === "pay_note" ? ">" + esc(v[k[0]] || "") + "</textarea>" : ' value="' + esc(v[k[0]] || "") + '">') + (k[2] ? '<span class="hint">' + k[2] + "</span>" : "") + "</div>"; }).join("") +
         '</div><button class="btn btn-gold" type="submit" style="margin-top:1rem">Save</button></form></div>';
       $("#sf").onsubmit = function (e) {

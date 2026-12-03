@@ -212,3 +212,8 @@ grant execute on function public.hk_craft_counts() to authenticated;
 
 -- hk_settings (key/value): payment details for the client portal use keys
 -- pay_bank, pay_name, pay_number, pay_note. Admin write, clients read pay_ keys.
+
+-- Pricing: hk_building_types gains pricing_mode ('sqm' or 'perimeter'),
+-- rate_main (NGN per sqm or per metre) and rate_room (NGN per room, 0 if none).
+-- hk_settings keys price_fee_pct, price_buffer_pct, price_extra, price_usd_rate,
+-- price_range_pct are readable by everyone (public estimator on the home page).
