@@ -76,3 +76,5 @@
 .locked{grid-column:1/-1;max-width:640px;margin:0 auto;text-align:center;padding:2.4rem 1.6rem;border-radius:24px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(13,42,99,.5),rgba(8,13,26,.95))}
 .locked .lock-ico{font-size:2.6rem;width:84px;height:84px;margin:0 auto 1rem;border-radius:50%;display:grid;place-items:center;border:2px solid var(--gold);background:rgba(5,7,13,.6);animation:iconBounce 3.4s ease-in-out infinite}
 .locked h3{font-size:1.3rem;margin-bottom:.4rem}
+
+.hero-note{margin:1.1rem 0 0;color:var(--muted,#9aa3b5);font-size:.95rem;letter-spacing:.02em}

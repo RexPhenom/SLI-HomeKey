@@ -97,7 +97,7 @@
   const sel = $("#f_pkg");
   const pgrid = clear($("#pkgs"));
   (pk.data || []).forEach((p, i) => {
-    sel.append(h("option", { value: p.name, text: p.name + " — " + (p.tagline || "") }));
+    sel.append(h("option", { value: p.name, text: p.name + (p.tagline ? ": " + p.tagline : "") }));
     pgrid.append(h("div", { class: "pkg reveal" + (p.slug === "turnkey" ? " best" : ""), style: { "--d": i * 0.12 + "s" } },
       h("h3", { text: p.name }), h("div", { class: "tl", text: p.tagline || "" }),
       h("ul", null, (Array.isArray(p.features) ? p.features : []).map(f => h("li", { text: String(f) }))),
