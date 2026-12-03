@@ -217,3 +217,4 @@ grant execute on function public.hk_craft_counts() to authenticated;
 -- rate_main (NGN per sqm or per metre) and rate_room (NGN per room, 0 if none).
 -- hk_settings keys price_fee_pct, price_buffer_pct, price_extra, price_usd_rate,
 -- price_range_pct are readable by everyone (public estimator on the home page).
+-- hk_settings key price_split: seven stage percentages (default 8,36,10,25,8,8,5).

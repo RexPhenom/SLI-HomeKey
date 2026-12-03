@@ -671,7 +671,7 @@
         var ok = asn.filter(function (a) { return a.status === "approved"; }).length;
         var openSn = snags.filter(function (s) { return s.status === "open"; }).length;
         var committed = asn.reduce(function (t, a) { return t + Number(a.agreed_amount || 0); }, 0);
-        var h = '<div class="bar"><button class="btn btn-ghost btn-sm" id="pjBack">← All projects</button><button class="btn btn-ghost btn-sm" id="pjEdit">Edit project</button></div>' +
+        var h = '<div class="bar"><button class="btn btn-ghost btn-sm" id="pjBack">← All projects</button><button class="btn btn-gold btn-sm" id="pjPrice">Price this project</button><button class="btn btn-ghost btn-sm" id="pjEdit">Edit project</button></div>' +
           '<div class="req"><h4><span>' + esc(p.title) + ' <small style="color:var(--muted)">' + esc(p.ref) + "</small></span>" + '<span class="tag mid">' + esc((PSTATUS.filter(function (s) { return s[0] === p.status; })[0] || [0, p.status])[1]) + "</span></h4>" +
           "<dl><dt>Client</dt><dd>" + esc(p.client_name) + (p.client_id ? " (has portal account)" : " (no portal account linked)") + "</dd>" +
           (p.site_location ? "<dt>Plot</dt><dd>" + esc(p.site_location) + "</dd>" : "") + (p.package ? "<dt>Package</dt><dd>" + esc(p.package) + "</dd>" : "") +
@@ -703,7 +703,7 @@
           return '<div class="row"><div class="grow"><b>' + esc(a.action) + "</b><small>" + new Date(a.created_at).toLocaleString() + " · " + esc(a.actor || "") + (a.detail ? " · " + esc(a.detail) : "") + "</small></div></div>";
         }).join("") : '<p class="empty">Nothing logged yet.</p>') + "</div>";
         $("#pane").innerHTML = h;
-        $("#pjBack").onclick = paneProjects; $("#pjEdit").onclick = function () { projectForm(p); };
+        $("#pjBack").onclick = paneProjects; $("#pjEdit").onclick = function () { projectForm(p); }; $("#pjPrice").onclick = function () { priceProject(p); };
         $("#engage").onclick = function () { engageForm(p); };
         $("#addPay").onclick = function () { payForm(p, asn); };
         $("#addInsp").onclick = function () { inspForm(p); };
@@ -928,9 +928,10 @@
   /* ----- Payments tab ----- */
   function panePayments() {
     S.proj = null;
-    $("#pane").innerHTML = '<div class="kpis" id="pk"></div><div class="rows" id="prow"><p class="empty">Loading…</p></div>';
+    $("#pane").innerHTML = '<div class="bar"><button class="btn btn-ghost btn-sm" id="pexp">Export CSV</button></div><div class="kpis" id="pk"></div><div class="rows" id="prow"><p class="empty">Loading…</p></div>';
     Promise.all([sb.from("hk_payments").select("*,hk_projects(ref,title)").order("paid_at", { ascending: false }).limit(150), sb.from("hk_projects").select("contract_value,status"), sb.from("hk_payments").select("direction,amount")]).then(function (r) {
       r.forEach(unwrap);
+      $("#pexp").onclick = function () { exportCsv("payments.csv", [["Date", "Project", "Type", "Amount NGN", "Method", "Reference", "Note"]].concat(r[0].data.map(function (y) { return [y.paid_at, y.hk_projects ? y.hk_projects.ref : "", y.direction === "in" ? "Received" : "Paid out", y.amount, y.method, y.reference, y.note]; }))); };
       var inT = 0, outT = 0; r[2].data.forEach(function (y) { if (y.direction === "in") inT += Number(y.amount); else outT += Number(y.amount); });
       var contracts = r[1].data.filter(function (p) { return p.status !== "cancelled"; }).reduce(function (t, p) { return t + Number(p.contract_value); }, 0);
       $("#pk").innerHTML = [[money(contracts), "Total contract value"], [money(inT), "Received"], [money(contracts - inT), "Still to collect"], [money(outT), "Paid to craftsmen"], [money(inT - outT), "Cash position"]]
@@ -1067,7 +1068,7 @@
 
 
   /* ----- Settings tab: where clients pay ----- */
-  var PRICEKEYS = [["price_fee_pct", "SLI management fee (%)", "Added on top of build cost"], ["price_buffer_pct", "Safety allowance (%)", "Contingency added on top"], ["price_extra", "Extra amount added to every estimate (NGN)", ""], ["price_usd_rate", "Naira per US dollar", "Update this when the rate moves"], ["price_range_pct", "Estimate range (+/- %)", "Clients see a range around the estimate"]];
+  var PRICEKEYS = [["price_fee_pct", "SLI management fee (%)", "Added on top of build cost"], ["price_buffer_pct", "Safety allowance (%)", "Contingency added on top"], ["price_extra", "Extra amount added to every estimate (NGN)", ""], ["price_usd_rate", "Naira per US dollar", "Update this when the rate moves"], ["price_range_pct", "Estimate range (+/- %)", "Clients see a range around the estimate"], ["price_split", "Stage payment split (%)", "Seven numbers in stage order adding to 100: Plans, Foundation to Roof, Power and Water, Finishing, Furniture, Fence, Handover"]];
   var PAYKEYS = [["pay_bank", "Bank or wallet name", "e.g. PalmPay, Access Bank, Opay"], ["pay_name", "Account name", ""], ["pay_number", "Account number", ""], ["pay_note", "Instruction shown to clients", "e.g. Use your project reference as the narration, then send the receipt on WhatsApp."]];
   function paneSettings() {
     PAYKEYS = PAYKEYS.filter(function (k) { return k[0].indexOf("pay_") === 0; }).concat(PRICEKEYS);
@@ -1085,6 +1086,56 @@
           .then(function () { return logAct(null, "Payment details updated"); }).then(function () { toast("Saved"); }).catch(fail);
       };
     });
+  }
+
+
+  /* ----- Price a project from the rate card and split it across stages ----- */
+  function priceProject(p) {
+    Promise.all([sb.from("hk_building_types").select("slug,name,pricing_mode,rate_main,rate_room").order("sort_order"), sb.from("hk_settings").select("key,value")]).then(function (r) {
+      r.forEach(unwrap);
+      var types = r[0].data.filter(function (t) { return Number(t.rate_main) > 0; }), cfg = {};
+      r[1].data.forEach(function (x) { cfg[x.key] = x.value; });
+      if (!types.length) throw new Error("Set rates on the Building types tab first");
+      var split = String(cfg.price_split || "8,36,10,25,8,8,5").split(",").map(function (x) { return Number(x) || 0; });
+      if (split.length !== PHASES.length || Math.abs(split.reduce(function (a, b) { return a + b; }, 0) - 100) > 0.01) throw new Error("Stage split in Pricing and payment must be 7 numbers adding to 100");
+      openForm({
+        title: "Price this project", saveLabel: "Calculate and apply", fields: [
+          { name: "type", label: "Building type", type: "select", full: true, value: p.building_type, options: types.map(function (t) { return [t.slug, t.name]; }) },
+          { name: "plot", label: "Plot size (sqm)", type: "number", min: 1, required: true, value: 600 },
+          { name: "foot", label: "Footprint per floor (sqm)", type: "number", min: 0, value: 150, hint: "Ignored for fence only" },
+          { name: "floors", label: "Floors", type: "number", min: 1, value: 1 },
+          { name: "rooms", label: "Rooms (flats, terraces, commercial)", type: "number", min: 0, value: 0 },
+          { name: "fence", label: "Include fence and gate around plot", type: "checkbox" }
+        ],
+        onSave: function (v) {
+          var t = types.filter(function (x) { return x.slug === v.type; })[0], fence = types.filter(function (x) { return x.pricing_mode === "perimeter"; })[0];
+          var plot = Number(v.plot) || 0, perim = 4 * Math.sqrt(plot), base;
+          if (t.pricing_mode === "perimeter") base = perim * Number(t.rate_main);
+          else {
+            base = (Number(v.foot) || 0) * (Number(v.floors) || 1) * Number(t.rate_main) + (Number(v.rooms) || 0) * Number(t.rate_room);
+            if (v.fence && fence) base += perim * Number(fence.rate_main);
+          }
+          if (!(base > 0)) throw new Error("Enter the plot and footprint");
+          var total = Math.round((base * (1 + (Number(cfg.price_fee_pct) || 0) / 100 + (Number(cfg.price_buffer_pct) || 0) / 100) + (Number(cfg.price_extra) || 0)) / 1000) * 1000;
+          var usd = Math.round(total / (Number(cfg.price_usd_rate) || 1380) / 100) * 100;
+          if (!confirm("Set the contract value to " + money(total) + " (about $" + usd.toLocaleString() + ") and split it across the 7 stages?")) throw new Error("Cancelled");
+          return sb.from("hk_projects").update({ contract_value: total, building_type: t.slug }).eq("id", p.id).then(unwrap).then(function () {
+            return sb.from("hk_project_stages").select("id,phase").eq("project_id", p.id);
+          }).then(function (s) {
+            unwrap(s);
+            return Promise.all(s.data.map(function (st) {
+              var i = PHASES.map(function (x) { return x[0]; }).indexOf(st.phase);
+              return sb.from("hk_project_stages").update({ amount_due: Math.round(total * (split[i] || 0) / 100 / 1000) * 1000 }).eq("id", st.id).then(unwrap);
+            }));
+          }).then(function () { return logAct(p.id, "Project priced", money(total)); }).then(function () { toast("Priced and split across stages"); projectDetail(); });
+        }
+      });
+    }).catch(fail);
+  }
+
+  function exportCsv(name, rows) {
+    var csv = rows.map(function (r) { return r.map(function (c) { c = c == null ? "" : String(c); if (/^[=+\-@]/.test(c)) c = "'" + c; return '"' + c.replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
 
   sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") viewNewPassword(); });
