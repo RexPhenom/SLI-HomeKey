@@ -117,7 +117,7 @@
         h("button", { class: "x", "aria-label": "Close banner", text: "×", onclick: () => dismiss(b, n) }));
       setTimeout(() => { document.body.append(n); document.body.classList.add("has-bottom"); }, 2500);
     });
-    const fl = live.filter(b => b.position === "floating");
+    const fl = document.getElementById("adStage") ? [] : live.filter(b => b.position === "floating");
     if (fl.length) {
       let i = 0;
       const card = h("aside", { class: "banner-float", role: "complementary" });

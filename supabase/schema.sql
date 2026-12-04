@@ -223,3 +223,4 @@ grant execute on function public.hk_craft_counts() to authenticated;
 -- hk_site_reports + hk_site_report_media, hk_checklist, hk_expenses (owner only),
 -- hk_assignments.rating, restrictive owner-only policies on payments, settings and
 -- client control tables, RPCs hk_admin_team, hk_admin_add_staff, hk_admin_remove_staff.
+-- hk_banners gained eyebrow, subtitle, image_url, theme, effect. Floating banners now join the home banner stage loop.

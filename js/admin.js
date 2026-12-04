@@ -409,10 +409,15 @@
     openForm({
       title: isNew ? "Add banner" : "Edit banner",
       fields: [
-        { name: "message", label: "Message *", required: true, full: true, value: b.message },
+        { name: "message", label: "Headline *", required: true, full: true, value: b.message },
+        { name: "eyebrow", label: "Small label above", value: b.eyebrow, hint: "e.g. Now building in Uyo" },
+        { name: "subtitle", label: "Short line under the headline", full: true, value: b.subtitle },
+        { name: "image", label: "Photo of real people building (optional)", type: "file", value: b.image_url, full: true },
+        { name: "theme", label: "Colour", type: "select", value: b.theme || "gold", options: [["gold", "Gold"], ["navy", "Navy"], ["emerald", "Emerald"], ["royal", "Royal blue"], ["wine", "Wine"], ["sunset", "Sunset"]] },
+        { name: "effect", label: "Effect", type: "select", value: b.effect || "slide", options: [["slide", "Slide in"], ["shine", "Gold shine"], ["float", "Float"], ["pulse", "Pulse button"], ["tilt", "3D tilt"], ["sparkle", "Sparkle"], ["zoom", "Slow zoom"]] },
         { name: "cta_label", label: "Button text", value: b.cta_label, hint: "e.g. Start my build" },
         { name: "link_url", label: "Button link", value: b.link_url, hint: "#request or https://…" },
-        { name: "position", label: "Where", type: "select", options: [["floating", "Floating pill (rotates)"], ["top", "Top bar"], ["bottom", "Bottom bar"]], value: b.position },
+        { name: "position", label: "Where", type: "select", options: [["floating", "Home banner stage (loops forever)"], ["top", "Top bar"], ["bottom", "Bottom bar"]], value: b.position },
         { name: "sort_order", label: "Order", type: "number", value: b.sort_order },
         { name: "starts_at", label: "Show from (optional)", type: "datetime-local", value: toLocal(b.starts_at) },
         { name: "ends_at", label: "Show until (optional)", type: "datetime-local", value: toLocal(b.ends_at) },
@@ -422,10 +427,13 @@
         if (v.message.length < 3) throw new Error("Write a message");
         var link = v.link_url ? safeUrl(v.link_url) : "";
         if (v.link_url && !link) throw new Error("Link must start with #, / or https://");
-        var row = { message: v.message, cta_label: v.cta_label || null, link_url: link || null, position: v.position, sort_order: parseInt(v.sort_order, 10) || 0, is_active: v.is_active,
+        var row = { message: v.message, eyebrow: v.eyebrow || null, subtitle: v.subtitle || null, theme: v.theme, effect: v.effect, cta_label: v.cta_label || null, link_url: link || null, position: v.position, sort_order: parseInt(v.sort_order, 10) || 0, is_active: v.is_active,
           starts_at: v.starts_at ? new Date(v.starts_at).toISOString() : null, ends_at: v.ends_at ? new Date(v.ends_at).toISOString() : null };
-        var p = isNew ? sb.from("hk_banners").insert(row) : sb.from("hk_banners").update(row).eq("id", b.id);
-        return p.then(unwrap).then(function () { toast("Saved"); paneBanners(); });
+        return uploadImage(v.image, "banners").then(function (url) {
+          if (url) row.image_url = url;
+          var p = isNew ? sb.from("hk_banners").insert(row) : sb.from("hk_banners").update(row).eq("id", b.id);
+          return p.then(unwrap);
+        }).then(function () { toast("Saved"); paneBanners(); });
       },
       onDelete: isNew ? null : function () { return sb.from("hk_banners").delete().eq("id", b.id).then(unwrap).then(function () { toast("Deleted"); paneBanners(); }); },
       confirmDelete: "Delete this banner?"

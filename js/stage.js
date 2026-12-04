@@ -1,0 +1,125 @@
+/* Home banner stage: builders at work, one scene after another, forever.
+   Same effects as the SLI Marketplace banners. Uses the Web Animations API so motion ignores the phone's reduce-motion setting.
+   Real photos: add a banner in Admin with a photo and it joins the loop. */
+(async function () {
+  const box = $("#adsBanner"), stage = $("#adStage"), dots = $("#adDots");
+  if (!box || !stage) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const SK = ["#8d5a3b", "#6b4226", "#a56b46", "#5a3825"];
+  const A = (el, kf, o) => { try { return el && el.animate(kf, o); } catch (e) { return null; } };
+
+  /* ---------- little illustrated people and scenes ---------- */
+  const arm = (x, y, len, col, extra, an) => `<g data-an="${an || "swing"}" data-o="t"><rect x="${x}" y="${y}" width="7" height="${len}" rx="3.5" fill="${col}"/>${extra || ""}</g>`;
+  const person = (x, y, shirt, skin, armSvg, flip) => `<g transform="translate(${x},${y}) scale(${flip ? -1 : 1},1)"><rect x="-9" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="2" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="-12" y="-52" width="24" height="30" rx="8" fill="${shirt}"/><circle cx="0" cy="-60" r="9" fill="${skin}"/><path d="M-11 -62a11 11 0 0 1 22 0z" fill="#f5c542"/><rect x="-13" y="-63" width="26" height="4" rx="2" fill="#e0a800"/>${armSvg || ""}</g>`;
+  const sky = (a, b, id) => `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="200" fill="url(#sk${id})"/>`;
+  const sun = `<circle data-an="twinkle" data-o="c" cx="250" cy="38" r="20" fill="#ffe08a" opacity=".95"/>`;
+  const ground = (c) => `<rect y="172" width="300" height="28" fill="${c || "#7a5a3a"}"/>`;
+  const wrap = (inner) => `<svg viewBox="0 0 300 200" xmlns="${NS}" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
+  const blocks = (x0, y0, cols, rows) => { let s = ""; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s += `<rect data-an="pop" data-d="${r * 450 + c * 60}" x="${x0 + c * 22 + (r % 2 ? 11 : 0)}" y="${y0 - r * 12}" width="20" height="10" rx="1.5" fill="${r % 2 ? "#c9925a" : "#d9a066"}" stroke="#8d5f33" stroke-width=".6"/>`; return s; };
+
+  const SCENES = {
+    dig: () => wrap(sky("#9fd3ff", "#fff3c4", 1) + sun + ground("#7a5a3a") + `<rect x="50" y="150" width="130" height="24" fill="#4a3322"/><path d="M190 172q28-38 64 0z" fill="#8a6240"/>` +
+      person(95, 172, "#2a9d8f", SK[0], arm(8, -50, 26, SK[0], `<rect x="9" y="-26" width="3" height="30" fill="#6b4226"/><path d="M5 4h11l-3 9H8z" fill="#9aa6bf"/>`)) +
+      `<g data-an="push"><g transform="translate(228,150)"><path d="M0 0h34l-6 16H6z" fill="#e0561d"/><circle cx="14" cy="22" r="6" fill="#222"/></g>${person(220, 172, "#e0a800", SK[1], arm(8, -48, 22, SK[1]))}</g>`),
+    wall: () => wrap(sky("#bfe4ff", "#fff8dd", 2) + ground("#8a6a45") + blocks(70, 160, 7, 5) +
+      person(50, 172, "#e76f51", SK[2], arm(8, -50, 22, SK[2], `<rect x="9" y="-30" width="12" height="3" fill="#9aa6bf"/>`, "hammer")) +
+      `<g data-an="bob">${person(250, 172, "#264653", SK[3], arm(-16, -46, 18, SK[3], `<rect x="-24" y="-30" width="20" height="10" rx="1.5" fill="#d9a066" stroke="#8d5f33" stroke-width=".6"/>`, "bob"), true)}</g>`),
+    roof: () => wrap(sky("#a9dcff", "#ffe8b0", 3) + ground("#7a6a4a") + `<rect x="60" y="110" width="150" height="62" fill="#e8d3b0"/><rect x="95" y="130" width="22" height="42" fill="#7a4a2a"/><rect x="140" y="124" width="28" height="22" fill="#8fd3ff"/>` +
+      `<path d="M50 112L135 62l85 50z" fill="#b5391c"/><path d="M50 112L135 62" stroke="#7a2412" stroke-width="3"/>` +
+      `<g transform="translate(170,86)">${person(0, 0, "#e9c46a", SK[0], arm(8, -50, 22, SK[0], `<rect x="9" y="-32" width="14" height="6" rx="1" fill="#555"/>`, "hammer"))}</g>` +
+      `<g data-an="roll"><rect x="232" y="132" width="34" height="5" fill="#9aa6bf"/></g>` + person(246, 172, "#2a9d8f", SK[2], arm(8, -52, 24, SK[2]), true) + `<rect x="236" y="110" width="4" height="62" fill="#a9743a"/><rect x="256" y="110" width="4" height="62" fill="#a9743a"/>`),
+    finish: () => wrap(sky("#cfe9ff", "#fff1d6", 4) + `<rect y="0" width="300" height="172" fill="#f4ead8"/><rect x="190" y="20" width="60" height="70" rx="3" fill="#8fd3ff" stroke="#fff" stroke-width="4"/>` + ground("#9b7b52") +
+      `<rect data-an="grow" data-o="l" x="40" y="40" width="110" height="90" fill="#2a9d8f" opacity=".85"/>` + person(160, 172, "#264653", SK[1], arm(8, -50, 24, SK[1], `<rect x="9" y="-32" width="16" height="8" rx="2" fill="#e0561d"/>`, "roll")) +
+      person(60, 172, "#e0a800", SK[3], arm(8, -48, 22, SK[3], `<path d="M10 -26q16 -6 22 6" stroke="#222" stroke-width="2" fill="none"/>`, "wave")) + `<circle data-an="twinkle" data-o="c" cx="70" cy="60" r="5" fill="#ffe08a"/>`),
+    abroad: () => wrap(sky("#0a1a3f", "#16407e", 5) + `<g fill="#fff" opacity=".7"><circle cx="30" cy="30" r="1.5"/><circle cx="90" cy="18" r="1.2"/><circle cx="210" cy="34" r="1.5"/><circle cx="270" cy="22" r="1.2"/></g>` +
+      `<path data-an="fly" d="M-30 70l22-6 8-14 4 14 24-2-24 12z" fill="#fff"/><path d="M0 74q150-40 300 0" stroke="#ffe08a" stroke-width="1.5" stroke-dasharray="4 5" fill="none" opacity=".7"/>` +
+      `<rect x="95" y="62" width="110" height="122" rx="14" fill="#0b0f1a" stroke="#f5c542" stroke-width="3"/><rect x="104" y="76" width="92" height="94" rx="6" fill="#bfe4ff"/><rect x="118" y="116" width="64" height="40" fill="#e8d3b0"/><path d="M112 118l38-30 38 30z" fill="#b5391c"/>` +
+      `<g data-an="bob">${person(222, 186, "#2a9d8f", SK[0], arm(8, -50, 22, SK[0], "", "wave"))}</g><g data-an="bob">${person(78, 186, "#e76f51", SK[2], arm(8, -50, 22, SK[2], "", "wave"), true)}</g>`),
+    key: () => wrap(sky("#ffe8b0", "#ffd37a", 6) + ground("#8a6a45") + `<rect x="70" y="104" width="120" height="68" fill="#f4ead8"/><path d="M60 108L130 56l70 52z" fill="#b5391c"/><rect x="112" y="128" width="24" height="44" fill="#7a4a2a"/><rect x="150" y="122" width="26" height="22" fill="#8fd3ff"/>` +
+      `<g data-an="spin" data-o="c"><g transform="translate(236,92)"><circle r="14" fill="none" stroke="#f5c542" stroke-width="7"/><rect x="12" y="-3" width="40" height="7" fill="#f5c542"/><rect x="38" y="4" width="6" height="12" fill="#f5c542"/><rect x="28" y="4" width="6" height="9" fill="#f5c542"/></g></g>` +
+      person(40, 172, "#264653", SK[3], arm(8, -50, 22, SK[3], "", "wave")) + `<circle data-an="twinkle" data-o="c" cx="270" cy="60" r="4" fill="#fff"/><circle data-an="twinkle" data-o="c" cx="210" cy="64" r="3" fill="#fff"/>`)
+  };
+
+  /* ---------- the stable story: always first, always looping ---------- */
+  const STORY = [
+    { scene: "dig", theme: "emerald", effect: "slide", eyebrow: "Step 1: Groundwork", title: "We break ground while you are abroad", subtitle: "Trusted diggers and a site foreman start your foundation. You watch it by photo.", cta: "Estimate my build", link: "#estimate" },
+    { scene: "wall", theme: "navy", effect: "shine", eyebrow: "Step 2: Walls rise", title: "Block by block, with real hands on site", subtitle: "Masons and helpers build every wall under our supervision.", cta: "See how it works", link: "#how" },
+    { scene: "roof", theme: "wine", effect: "float", eyebrow: "Step 3: Roof on", title: "A crew on the roof, a helper at every ladder", subtitle: "Carpenters and roofers cover your home before the rains.", cta: "Meet the crafts", link: "#crafts" },
+    { scene: "finish", theme: "royal", effect: "sparkle", eyebrow: "Step 4: Finishing", title: "Painters and fitters make it a home", subtitle: "Every finish is checked before you are asked to pay for the next stage.", cta: "Choose a building", link: "#buildings" },
+    { scene: "abroad", theme: "navy", effect: "tilt", eyebrow: "Always connected", title: "Watch your build from any country", subtitle: "Photos and updates reach your phone after every site visit.", cta: "Start my build", link: "#request" },
+    { scene: "key", theme: "gold", effect: "pulse", eyebrow: "The big day", title: "You collect the key", subtitle: "Handover happens only after every snag is cleared.", cta: "Start my build", link: "#request" }
+  ];
+  let extra = [];
+  try {
+    const r = await sb.from("hk_banners").select("*").eq("is_active", true).eq("position", "floating").order("sort_order");
+    extra = (r.data || []).map(b => ({ title: b.message, eyebrow: b.eyebrow, subtitle: b.subtitle, cta: b.cta_label, link: b.link_url || "#request", image: safeImg(b.image_url), theme: b.theme || "gold", effect: b.effect || "slide" }));
+  } catch (e) { /* the stable story still plays */ }
+  const rows = STORY.concat(extra);
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  stage.innerHTML = rows.map((r) => {
+    const art = r.image ? `<div class="hs-art photo"><img src="${esc(r.image)}" alt="" decoding="async" loading="lazy"></div>` : `<div class="hs-art">${SCENES[r.scene] ? SCENES[r.scene]() : '<img src="assets/brand.png" alt="">'}</div>`;
+    return `<a class="hs hs-${esc(r.theme)}" href="${esc(safeUrl(r.link))}" data-fx="${esc(r.effect)}"><span class="hs-fx" aria-hidden="true"></span>
+      <img class="hs-logo" src="assets/brand.png" alt="SLI HomeKey" width="44" height="44">
+      <div class="hs-txt"><small>${esc(r.eyebrow || "")}</small><h3>${esc(r.title)}</h3>${r.subtitle ? `<p>${esc(r.subtitle)}</p>` : ""}${r.cta ? `<span class="hs-cta">${esc(r.cta)}</span>` : ""}</div>${art}</a>`;
+  }).join("");
+  dots.innerHTML = rows.map((_, i) => `<button type="button" aria-label="Banner ${i + 1}" data-i="${i}"></button>`).join("");
+  box.hidden = false;
+
+  /* inside every illustration: the little loops that make the people work */
+  const ORIGIN = { t: "50% 0%", c: "50% 50%", b: "50% 100%", l: "0% 50%" };
+  const LOOPS = {
+    swing: [[{ transform: "rotate(-28deg)" }, { transform: "rotate(22deg)" }], { duration: 650, easing: "ease-in-out" }],
+    hammer: [[{ transform: "rotate(-45deg)" }, { transform: "rotate(8deg)" }], { duration: 420, easing: "ease-in" }],
+    wave: [[{ transform: "rotate(-12deg)" }, { transform: "rotate(30deg)" }], { duration: 520, easing: "ease-in-out" }],
+    bob: [[{ transform: "translateY(0)" }, { transform: "translateY(-5px)" }], { duration: 520, easing: "ease-in-out" }],
+    push: [[{ transform: "translateX(-16px)" }, { transform: "translateX(14px)" }], { duration: 1500, easing: "ease-in-out" }],
+    roll: [[{ transform: "translateY(-10px)" }, { transform: "translateY(10px)" }], { duration: 850, easing: "ease-in-out" }],
+    twinkle: [[{ transform: "scale(.85)", opacity: .7 }, { transform: "scale(1.15)", opacity: 1 }], { duration: 1400, easing: "ease-in-out" }],
+    grow: [[{ transform: "scaleX(.15)" }, { transform: "scaleX(1)" }], { duration: 2600, easing: "ease-in-out" }]
+  };
+  $$("[data-an]", stage).forEach((el) => {
+    const t = el.dataset.an; el.style.transformBox = "fill-box"; el.style.transformOrigin = ORIGIN[el.dataset.o || "c"];
+    if (LOOPS[t]) A(el, LOOPS[t][0], Object.assign({ iterations: Infinity, direction: "alternate" }, LOOPS[t][1]));
+    if (t === "spin") A(el, [{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 5000, iterations: Infinity });
+    if (t === "fly") A(el, [{ transform: "translateX(0)" }, { transform: "translateX(360px)" }], { duration: 6500, iterations: Infinity, easing: "linear" });
+    if (t === "pop") A(el, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0, offset: 1 }], { duration: 5200, delay: Number(el.dataset.d || 0), iterations: Infinity });
+  });
+
+  /* the effects, same family as the marketplace banners */
+  const slides = $$(".hs", stage);
+  slides.forEach((el) => {
+    const fx = el.dataset.fx, art = $(".hs-art", el), cta = $(".hs-cta", el), band = $(".hs-fx", el);
+    if (fx === "shine") { band.classList.add("shine"); A(band, [{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(260%) skewX(-18deg)" }], { duration: 2800, iterations: Infinity, easing: "ease-in-out" }); }
+    if (fx === "zoom") A(art, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }], { duration: 3800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+    if (fx === "float") A(art, [{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }], { duration: 2000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+    if (fx === "pulse" && cta) A(cta, [{ transform: "scale(1)", boxShadow: "0 0 0 0 rgba(255,255,255,.55)" }, { transform: "scale(1.1)", boxShadow: "0 0 0 12px rgba(255,255,255,0)" }], { duration: 1200, iterations: Infinity, easing: "ease-out" });
+    if (fx === "tilt") { el.style.perspective = "700px"; A(art, [{ transform: "rotateY(-14deg)" }, { transform: "rotateY(14deg)" }], { duration: 2600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }); }
+    if (fx === "sparkle") for (let k = 0; k < 14; k++) {
+      const s = document.createElement("i"); s.className = "spk"; s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 100 + "%"; band.appendChild(s);
+      A(s, [{ opacity: 0, transform: "scale(.2) rotate(0)" }, { opacity: 1, transform: "scale(1) rotate(90deg)" }, { opacity: 0, transform: "scale(.2) rotate(180deg)" }], { duration: 1600 + Math.random() * 1400, delay: Math.random() * 2000, iterations: Infinity });
+    }
+  });
+
+  /* round and round for ever */
+  let cur = -1, timer = null;
+  const show = (i) => {
+    if (i === cur) return;
+    const prev = slides[cur], el = slides[i]; cur = i;
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    $$("button", dots).forEach((b, k) => b.classList.toggle("on", k === i));
+    A(el, [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)" }], { duration: 600, easing: "ease-out" });
+    if (prev) A(prev, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
+    if (el.dataset.fx === "slide") {
+      A($(".hs-art", el), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.2,.9,.3,1.2)" });
+      $$(".hs-txt > *", el).forEach((t, k) => A(t, [{ transform: "translateX(-40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, delay: k * 120, fill: "backwards", easing: "ease-out" }));
+    }
+  };
+  const restart = () => { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) show((cur + 1) % slides.length); }, 5800); };
+  dots.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) { show(Number(b.dataset.i)); restart(); } };
+  show(0); restart();
+
+  /* sticks under the header, shrinks to a slim strip once you scroll */
+  const onScroll = () => { const c = window.scrollY > 320; if (box.classList.contains("compact") !== c) box.classList.toggle("compact", c); };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+})();
