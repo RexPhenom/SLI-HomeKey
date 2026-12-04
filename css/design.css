@@ -1,0 +1,92 @@
+/* SLI HomeKey: the architect's site drawing look.
+   Ink paper, blueprint grid, brass lines, square corners, one drawn house in the hero. */
+:root{--font:"Public Sans",system-ui,sans-serif;--disp:"Big Shoulders Display","Oswald","Arial Narrow","Roboto Condensed",Impact,sans-serif;--ink:#050914;--bp:#0b2559;--brass:#f5c542;--chalk:#e9edf5;--rule:rgba(159,182,232,.22);--r:3px}
+body{font-family:var(--font);background-color:var(--ink);background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:48px 48px;background-attachment:fixed;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(900px 500px at 80% 0,rgba(11,37,89,.65),transparent 70%),linear-gradient(180deg,rgba(5,9,20,.55),rgba(5,9,20,.9))}
+h1,h2,h3,.hero-stats b,.craft .num,.logo-text,.brand b{font-family:var(--disp);letter-spacing:.01em}
+h1{font-weight:900;line-height:.98;text-transform:uppercase}
+h2{font-weight:800;text-transform:uppercase;line-height:1}
+.eyebrow{letter-spacing:.14em;font-size:.76rem;color:var(--brass);padding-left:2.2rem;position:relative}
+.eyebrow::before{content:"";position:absolute;left:0;top:50%;width:1.6rem;height:2px;background:var(--brass)}
+.gold{background:none;-webkit-text-fill-color:currentColor;color:var(--brass)}
+.btn{border-radius:2px;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;font-weight:700;border:1.5px solid var(--brass);color:var(--brass);padding:.9rem 1.5rem;position:relative}
+.btn:hover{background:rgba(245,197,66,.12);transform:translateY(-2px)}
+.btn-gold{background:var(--brass);color:#120d00;box-shadow:4px 4px 0 rgba(245,197,66,.28)}
+.btn-gold:hover{background:#ffe08a;box-shadow:6px 6px 0 rgba(245,197,66,.3)}
+.btn-ghost{border-color:var(--rule);color:var(--chalk)}
+.site-header.scrolled{background:rgba(5,9,20,.9);border-bottom:1px solid var(--brass)}
+#nav a:not(.btn){font-weight:600;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+input,select,textarea,.field input,.field select,.field textarea{border-radius:2px!important}
+.chip{border-radius:2px;text-transform:uppercase;letter-spacing:.06em;font-size:.74rem;font-weight:700}
+/* hero */
+.hero{background:transparent;padding:4rem 0 4.5rem;border-bottom:1px solid var(--rule)}
+.hero .spark{display:none}
+.hero h1{font-size:clamp(2.4rem,5.6vw,4.8rem)}
+.hero h1 .gold{display:block}
+.hero p.lead{color:#b9c4dc}
+.hero-stats{border-top:1px solid var(--rule);padding-top:1.2rem}
+.hero-stats b{font-size:2.6rem;font-weight:800;line-height:1}
+.hero-stats small{text-transform:uppercase;letter-spacing:.1em;font-size:.7rem}
+.plan{display:block!important;position:relative;border:1px solid var(--rule);background:rgba(11,37,89,.35);padding:1rem 1rem 3.4rem}
+.plan::before,.plan::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--brass)}
+.plan::before{left:-1px;top:-1px;border-right:0;border-bottom:0;animation:none;inset:auto;border-radius:0;left:-1px;top:-1px}
+.plan::after{right:-1px;bottom:-1px;border-left:0;border-top:0;animation:none;inset:auto;border-radius:0;right:-1px;bottom:-1px}
+.plan-svg{width:100%;height:auto;display:block;overflow:visible}
+.plan-svg .gl path,.plan-svg .dim path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.6s cubic-bezier(.6,.1,.2,1) forwards}
+.plan-svg .gl path:nth-child(2){animation-delay:.4s}.plan-svg .gl path:nth-child(3){animation-delay:.9s}.plan-svg .gl path:nth-child(4){animation-delay:1.3s}
+.plan-svg .gl path:nth-child(n+5){animation-delay:1.7s}
+.plan-svg .dim path{animation-delay:2.4s}
+.plan-svg .lbl{opacity:0;animation:fadein .8s 3.2s forwards}
+.plan-svg .keyg circle{transform-box:fill-box;transform-origin:center;opacity:0;animation:fadein .4s 3.4s forwards,keypulse 1.8s 3.6s ease-out infinite}
+.plan-tag{position:absolute;left:1rem;right:1rem;bottom:.8rem;display:flex;gap:.8rem;align-items:baseline;border-top:1px solid var(--rule);padding-top:.6rem;font-size:.8rem;color:#b9c4dc}
+.plan-tag b{font-family:var(--disp);text-transform:uppercase;letter-spacing:.08em;color:var(--brass);font-size:1rem}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadein{to{opacity:1}}
+@keyframes keypulse{0%{box-shadow:none;transform:scale(1)}70%{transform:scale(3.4);opacity:0}100%{opacity:0}}
+/* cards and sections */
+.craft,.step,.card,.pkg,.build-card,.est-box{border-radius:var(--r)}
+.craft{border:1px solid var(--rule);background:#07102a}
+.craft::after{content:"";position:absolute;inset:6px;z-index:3;pointer-events:none;border:1px solid transparent;border-radius:1px;transition:border-color .3s;
+  background:linear-gradient(var(--brass),var(--brass)) 0 0/12px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 0/2px 12px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/12px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/2px 12px no-repeat;opacity:.55}
+.craft:hover{transform:translateY(-4px);box-shadow:6px 6px 0 rgba(245,197,66,.28);border-color:var(--brass)}
+.craft .tag{border-radius:1px;letter-spacing:.1em}
+.craft .num{font-size:1.2rem}
+.craft-art{background:radial-gradient(circle at 50% 30%,rgba(245,197,66,.18),transparent 60%),linear-gradient(170deg,#0b2559,#050914)}
+.craft-body h3{font-size:1.45rem;font-weight:800;text-transform:uppercase;line-height:1.05}
+.craft-body p{animation:none}
+.craft .ico{animation:none;will-change:transform}
+.craft:hover .ico{transform:none}
+.step{border:1px solid var(--rule)}
+.step:hover{border-color:var(--brass);transform:translateY(-3px)}
+.marquee{border-color:var(--rule);background:rgba(11,37,89,.35)}
+.marquee-track span{text-transform:uppercase;letter-spacing:.1em;font-family:var(--disp);font-size:1.05rem}
+/* banner stage: sharp and fully fluid */
+.hs-stage,.hs{border-radius:var(--r)}
+.hs{border:1px solid rgba(255,255,255,.18)}
+.hs-txt h3{font-family:var(--disp);text-transform:uppercase;font-weight:800;line-height:1;font-size:clamp(1.5rem,3.6vw,2.6rem)}
+.hs-txt small{letter-spacing:.14em}
+.hs-cta{border-radius:2px;text-transform:uppercase;letter-spacing:.08em;font-size:.76rem;font-weight:700}
+.hs-dots{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px}
+.hs-dots button{width:22px;height:4px;border-radius:0;border:0;background:rgba(255,255,255,.28);padding:0;position:relative;overflow:hidden;cursor:pointer;min-height:0}
+.hs-dots button.on{background:rgba(255,255,255,.28)}
+.hs-dots button.on::after{content:"";position:absolute;inset:0;background:var(--brass);transform-origin:left;animation:prog var(--dur,5.8s) linear forwards}
+.hs-dots.paused button.on::after{animation-play-state:paused}
+.hs-dots button{touch-action:manipulation}
+.hs-dots button::before{content:"";position:absolute;inset:-12px -2px}
+@keyframes prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hs-stage{touch-action:pan-y;outline-offset:3px}
+.hs-stage:focus-visible{outline:2px solid var(--brass)}
+@media (max-width:960px){.hero .wrap{grid-template-columns:1fr}.plan{order:-1;max-width:520px;margin:0 auto 1rem}}
+@media (max-width:700px){.hero{padding:2.4rem 0 3rem}.hero h1{font-size:clamp(2.2rem,11vw,3rem)}.btn{width:100%;justify-content:center}.hero-cta{width:100%}.plan-tag span{display:none}.plan{padding-bottom:3rem}.hero-stats{gap:1.4rem}}
+@media (min-width:1500px){.hs-txt h3{font-size:3rem}#adsBanner .wrap{max-width:1360px}}
+@media (max-width:380px){.hs-dots button{width:14px}}
+.hs-art svg,.hs-art.photo img{border-radius:2px}
+.hs-logo{border-radius:2px;background:#fff}
+.hs-stage{height:clamp(190px,26vw,270px);box-shadow:6px 6px 0 rgba(245,197,66,.18)}
+.hs{padding-left:clamp(70px,8vw,96px)}
+#adsBanner.compact .hs-stage{height:84px}
+@media (max-width:700px){.hs-stage{height:clamp(188px,52vw,215px)}.hs{padding:14px 12px}.hs-txt h3{font-size:clamp(1.2rem,6vw,1.6rem)}}
+@media (max-width:380px){.hs-art{flex-basis:36%}.hs-txt{flex-basis:60%}.hs-cta{padding:7px 12px}}
+@media (orientation:landscape) and (max-height:480px){#adsBanner{position:static}.hs-stage{height:170px}}
+.hs-cta{display:inline-block;width:auto;white-space:nowrap}
+.hs-txt{display:block}

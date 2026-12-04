@@ -101,12 +101,15 @@
     }
   });
 
-  /* round and round for ever */
-  let cur = -1, timer = null;
+  /* round and round for ever, with progress, hover and touch pause, swipe and arrow keys */
+  const DUR = 5800;
+  let cur = -1, timer = null, left = DUR, t0 = 0, held = 0;
+  dots.style.setProperty("--dur", DUR / 1000 + "s");
   const show = (i) => {
+    i = (i + slides.length) % slides.length;
     if (i === cur) return;
     const prev = slides[cur], el = slides[i]; cur = i;
-    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.tabIndex = k === i ? 0 : -1; s.setAttribute("aria-hidden", k === i ? "false" : "true"); });
     $$("button", dots).forEach((b, k) => b.classList.toggle("on", k === i));
     A(el, [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)" }], { duration: 600, easing: "ease-out" });
     if (prev) A(prev, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
@@ -115,9 +118,30 @@
       $$(".hs-txt > *", el).forEach((t, k) => A(t, [{ transform: "translateX(-40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, delay: k * 120, fill: "backwards", easing: "ease-out" }));
     }
   };
-  const restart = () => { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) show((cur + 1) % slides.length); }, 5800); };
-  dots.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) { show(Number(b.dataset.i)); restart(); } };
-  show(0); restart();
+  const arm_ = (ms) => { clearTimeout(timer); left = ms; t0 = Date.now(); timer = setTimeout(tick, ms); };
+  const tick = () => { if (document.hidden || held) { arm_(600); return; } show(cur + 1); arm_(DUR); };
+  const go = (i) => { show(i); if (!held) arm_(DUR); else left = DUR; };
+  const hold = () => { if (held++) return; clearTimeout(timer); left = Math.max(300, left - (Date.now() - t0)); dots.classList.add("paused"); };
+  const free = () => { held = Math.max(0, held - 1); if (held) return; dots.classList.remove("paused"); arm_(left); };
+  stage.addEventListener("mouseenter", hold); stage.addEventListener("mouseleave", free);
+  stage.addEventListener("focusin", hold); stage.addEventListener("focusout", free);
+  dots.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) { go(Number(b.dataset.i)); } };
+  /* swipe on touch, drag with the mouse pen */
+  let sx = 0, sy = 0, sw = false, moved = false;
+  stage.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; sw = true; moved = false; if (e.pointerType === "touch") hold(); });
+  stage.addEventListener("pointermove", (e) => { if (sw && Math.abs(e.clientX - sx) > 12) moved = true; });
+  const end = (e) => {
+    if (!sw) return; sw = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) go(cur + (dx < 0 ? 1 : -1));
+    if (e.pointerType === "touch") free();
+  };
+  stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", (e) => { sw = false; if (e.pointerType === "touch") free(); });
+  stage.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved = false; } }, true);
+  stage.setAttribute("role", "region"); stage.setAttribute("aria-roledescription", "carousel"); stage.setAttribute("aria-label", "How we build your home");
+  stage.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { go(cur + 1); e.preventDefault(); } if (e.key === "ArrowLeft") { go(cur - 1); e.preventDefault(); } });
+  document.addEventListener("keydown", (e) => { if (e.target.closest && e.target.closest("input,textarea,select")) return; if (e.altKey && e.key === "ArrowRight") go(cur + 1); if (e.altKey && e.key === "ArrowLeft") go(cur - 1); });
+  show(0); arm_(DUR);
 
   /* sticks under the header, shrinks to a slim strip once you scroll */
   const onScroll = () => { const c = window.scrollY > 320; if (box.classList.contains("compact") !== c) box.classList.toggle("compact", c); };

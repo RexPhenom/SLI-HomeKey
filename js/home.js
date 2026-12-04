@@ -72,7 +72,7 @@
         const n = counts[c.id] || 0;
         const img = artFor(c);
         const card = h("a", {
-          class: "craft reveal" + (img ? " has-img" : ""), href: "client.html",
+          class: "craft reveal" + (img ? " has-img" : ""), href: "client.html", "data-slug": c.slug || "", "data-name": c.name || "",
           "aria-label": c.name + ", request this craft", style: { "--d": Math.min(i * 0.04, 0.5) + "s", "--i": String(i % 8) }
         },
           h("div", { class: "craft-art" },
