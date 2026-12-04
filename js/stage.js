@@ -49,24 +49,31 @@
     { scene: "abroad", theme: "navy", effect: "tilt", eyebrow: "Always connected", title: "Watch your build from any country", subtitle: "Photos and updates reach your phone after every site visit.", cta: "Start my build", link: "#request" },
     { scene: "key", theme: "gold", effect: "pulse", eyebrow: "The big day", title: "You collect the key", subtitle: "Handover happens only after every snag is cleared.", cta: "Start my build", link: "#request" }
   ];
+  /* ALL banners feed one pool: the six builder scenes plus every active banner from Admin. */
   let extra = [];
   try {
-    const r = await sb.from("hk_banners").select("*").eq("is_active", true).eq("position", "floating").order("sort_order");
-    extra = (r.data || []).map(b => ({ title: b.message, eyebrow: b.eyebrow, subtitle: b.subtitle, cta: b.cta_label, link: b.link_url || "#request", image: safeImg(b.image_url), theme: b.theme || "gold", effect: b.effect || "slide" }));
-  } catch (e) { /* the stable story still plays */ }
-  const rows = STORY.concat(extra);
+    const r = await sb.from("hk_banners").select("*").eq("is_active", true).order("sort_order");
+    extra = (r.data || []).filter((b) => b.message).map((b) => ({ title: b.message, eyebrow: b.eyebrow, subtitle: b.subtitle, cta: b.cta_label, link: b.link_url || "#request", image: safeImg(b.image_url), theme: b.theme || "gold", effect: b.effect || "", fixed: !!b.effect }));
+  } catch (e) { /* the builder scenes still play */ }
+  const POOL = STORY.concat(extra);
+  const SLOT_MS = 30 * 60 * 1000, SET_SIZE = 6;
+  const THEMES = ["gold", "navy", "emerald", "royal", "wine", "sunset"];
+  const EFFECTS = ["slide", "shine", "zoom", "float", "pulse", "tilt", "sparkle"];
+  const ENTRIES = ["slide", "drop", "zoom", "flip", "wipe", "rise"];
+  /* every visitor sees the same set in the same half hour, and a fresh one in the next */
+  const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const slotNow = () => Math.floor(Date.now() / SLOT_MS);
+  const pickSet = (slot) => {
+    const R = rng(slot * 7919 + 13), pool = POOL.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, Math.min(SET_SIZE, pool.length)).map((r) => Object.assign({}, r, {
+      effect: r.fixed ? r.effect : EFFECTS[Math.floor(R() * EFFECTS.length)],
+      entry: ENTRIES[Math.floor(R() * ENTRIES.length)],
+      theme: r.scene ? THEMES[Math.floor(R() * THEMES.length)] : r.theme
+    }));
+  };
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  stage.innerHTML = rows.map((r) => {
-    const art = r.image ? `<div class="hs-art photo"><img src="${esc(r.image)}" alt="" decoding="async" loading="lazy"></div>` : `<div class="hs-art">${SCENES[r.scene] ? SCENES[r.scene]() : '<img src="assets/brand.png" alt="">'}</div>`;
-    return `<a class="hs hs-${esc(r.theme)}" href="${esc(safeUrl(r.link))}" data-fx="${esc(r.effect)}"><span class="hs-fx" aria-hidden="true"></span>
-      <img class="hs-logo" src="assets/brand.png" alt="SLI HomeKey" width="44" height="44">
-      <div class="hs-txt"><small>${esc(r.eyebrow || "")}</small><h3>${esc(r.title)}</h3>${r.subtitle ? `<p>${esc(r.subtitle)}</p>` : ""}${r.cta ? `<span class="hs-cta">${esc(r.cta)}</span>` : ""}</div>${art}</a>`;
-  }).join("");
-  dots.innerHTML = rows.map((_, i) => `<button type="button" aria-label="Banner ${i + 1}" data-i="${i}"></button>`).join("");
-  box.hidden = false;
-
-  /* inside every illustration: the little loops that make the people work */
   const ORIGIN = { t: "50% 0%", c: "50% 50%", b: "50% 100%", l: "0% 50%" };
   const LOOPS = {
     swing: [[{ transform: "rotate(-28deg)" }, { transform: "rotate(22deg)" }], { duration: 650, easing: "ease-in-out" }],
@@ -78,33 +85,53 @@
     twinkle: [[{ transform: "scale(.85)", opacity: .7 }, { transform: "scale(1.15)", opacity: 1 }], { duration: 1400, easing: "ease-in-out" }],
     grow: [[{ transform: "scaleX(.15)" }, { transform: "scaleX(1)" }], { duration: 2600, easing: "ease-in-out" }]
   };
-  $$("[data-an]", stage).forEach((el) => {
-    const t = el.dataset.an; el.style.transformBox = "fill-box"; el.style.transformOrigin = ORIGIN[el.dataset.o || "c"];
-    if (LOOPS[t]) A(el, LOOPS[t][0], Object.assign({ iterations: Infinity, direction: "alternate" }, LOOPS[t][1]));
-    if (t === "spin") A(el, [{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 5000, iterations: Infinity });
-    if (t === "fly") A(el, [{ transform: "translateX(0)" }, { transform: "translateX(360px)" }], { duration: 6500, iterations: Infinity, easing: "linear" });
-    if (t === "pop") A(el, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0, offset: 1 }], { duration: 5200, delay: Number(el.dataset.d || 0), iterations: Infinity });
-  });
+  const ENTER = {
+    slide: [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    drop: [{ transform: "translateY(-70px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    zoom: [{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    flip: [{ transform: "perspective(600px) rotateY(80deg)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    wipe: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
+    rise: [{ transform: "translateY(60px)", opacity: 0 }, { transform: "none", opacity: 1 }]
+  };
 
-  /* the effects, same family as the marketplace banners */
-  const slides = $$(".hs", stage);
-  slides.forEach((el) => {
-    const fx = el.dataset.fx, art = $(".hs-art", el), cta = $(".hs-cta", el), band = $(".hs-fx", el);
-    if (fx === "shine") { band.classList.add("shine"); A(band, [{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(260%) skewX(-18deg)" }], { duration: 2800, iterations: Infinity, easing: "ease-in-out" }); }
-    if (fx === "zoom") A(art, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }], { duration: 3800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
-    if (fx === "float") A(art, [{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }], { duration: 2000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
-    if (fx === "pulse" && cta) A(cta, [{ transform: "scale(1)", boxShadow: "0 0 0 0 rgba(255,255,255,.55)" }, { transform: "scale(1.1)", boxShadow: "0 0 0 12px rgba(255,255,255,0)" }], { duration: 1200, iterations: Infinity, easing: "ease-out" });
-    if (fx === "tilt") { el.style.perspective = "700px"; A(art, [{ transform: "rotateY(-14deg)" }, { transform: "rotateY(14deg)" }], { duration: 2600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }); }
-    if (fx === "sparkle") for (let k = 0; k < 14; k++) {
-      const s = document.createElement("i"); s.className = "spk"; s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 100 + "%"; band.appendChild(s);
-      A(s, [{ opacity: 0, transform: "scale(.2) rotate(0)" }, { opacity: 1, transform: "scale(1) rotate(90deg)" }, { opacity: 0, transform: "scale(.2) rotate(180deg)" }], { duration: 1600 + Math.random() * 1400, delay: Math.random() * 2000, iterations: Infinity });
-    }
-  });
-
-  /* round and round for ever, with progress, hover and touch pause, swipe and arrow keys */
+  let slides = [], cur = -1, timer = null, left = 5800, t0 = 0, held = 0, loops = [], mountedSlot = -1;
   const DUR = 5800;
-  let cur = -1, timer = null, left = DUR, t0 = 0, held = 0;
   dots.style.setProperty("--dur", DUR / 1000 + "s");
+
+  const mount = (rows) => {
+    clearTimeout(timer); loops.forEach((a) => { try { a.cancel(); } catch (e) {} }); loops = [];
+    const keep = (a) => { if (a) loops.push(a); return a; };
+    stage.innerHTML = rows.map((r) => {
+      const art = r.image ? `<div class="hs-art photo"><img src="${esc(r.image)}" alt="" decoding="async" loading="lazy"></div>` : `<div class="hs-art">${SCENES[r.scene] ? SCENES[r.scene]() : '<img src="assets/brand.png" alt="">'}</div>`;
+      return `<a class="hs hs-${esc(r.theme)}" href="${esc(safeUrl(r.link))}" data-fx="${esc(r.effect)}" data-in="${esc(r.entry)}"><span class="hs-fx" aria-hidden="true"></span>
+      <img class="hs-logo" src="assets/brand.png" alt="SLI HomeKey" width="44" height="44">
+      <div class="hs-txt"><small>${esc(r.eyebrow || "")}</small><h3>${esc(r.title)}</h3>${r.subtitle ? `<p>${esc(r.subtitle)}</p>` : ""}${r.cta ? `<span class="hs-cta">${esc(r.cta)}</span>` : ""}</div>${art}</a>`;
+    }).join("");
+    dots.innerHTML = rows.map((_, i) => `<button type="button" aria-label="Banner ${i + 1}" data-i="${i}"></button>`).join("");
+    box.hidden = false;
+    $$("[data-an]", stage).forEach((el) => {
+      const t = el.dataset.an; el.style.transformBox = "fill-box"; el.style.transformOrigin = ORIGIN[el.dataset.o || "c"];
+      if (LOOPS[t]) keep(A(el, LOOPS[t][0], Object.assign({ iterations: Infinity, direction: "alternate" }, LOOPS[t][1])));
+      if (t === "spin") keep(A(el, [{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 5000, iterations: Infinity }));
+      if (t === "fly") keep(A(el, [{ transform: "translateX(0)" }, { transform: "translateX(360px)" }], { duration: 6500, iterations: Infinity, easing: "linear" }));
+      if (t === "pop") keep(A(el, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0, offset: 1 }], { duration: 5200, delay: Number(el.dataset.d || 0), iterations: Infinity }));
+    });
+    slides = $$(".hs", stage);
+    slides.forEach((el) => {
+      const fx = el.dataset.fx, art = $(".hs-art", el), cta = $(".hs-cta", el), band = $(".hs-fx", el);
+      if (fx === "shine") { band.classList.add("shine"); keep(A(band, [{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(260%) skewX(-18deg)" }], { duration: 2800, iterations: Infinity, easing: "ease-in-out" })); }
+      if (fx === "zoom") keep(A(art, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }], { duration: 3800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
+      if (fx === "float") keep(A(art, [{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }], { duration: 2000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
+      if (fx === "pulse" && cta) keep(A(cta, [{ transform: "scale(1)", boxShadow: "0 0 0 0 rgba(255,255,255,.55)" }, { transform: "scale(1.1)", boxShadow: "0 0 0 12px rgba(255,255,255,0)" }], { duration: 1200, iterations: Infinity, easing: "ease-out" }));
+      if (fx === "tilt") { el.style.perspective = "700px"; keep(A(art, [{ transform: "rotateY(-14deg)" }, { transform: "rotateY(14deg)" }], { duration: 2600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" })); }
+      if (fx === "sparkle") for (let k = 0; k < 14; k++) {
+        const sp = document.createElement("i"); sp.className = "spk"; sp.style.left = Math.random() * 100 + "%"; sp.style.top = Math.random() * 100 + "%"; band.appendChild(sp);
+        keep(A(sp, [{ opacity: 0, transform: "scale(.2) rotate(0)" }, { opacity: 1, transform: "scale(1) rotate(90deg)" }, { opacity: 0, transform: "scale(.2) rotate(180deg)" }], { duration: 1600 + Math.random() * 1400, delay: Math.random() * 2000, iterations: Infinity }));
+      }
+    });
+    cur = -1; show(0); arm_(DUR);
+  };
+
   const show = (i) => {
     i = (i + slides.length) % slides.length;
     if (i === cur) return;
@@ -113,10 +140,10 @@
     $$("button", dots).forEach((b, k) => b.classList.toggle("on", k === i));
     A(el, [{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)" }], { duration: 600, easing: "ease-out" });
     if (prev) A(prev, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
-    if (el.dataset.fx === "slide") {
-      A($(".hs-art", el), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.2,.9,.3,1.2)" });
-      $$(".hs-txt > *", el).forEach((t, k) => A(t, [{ transform: "translateX(-40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, delay: k * 120, fill: "backwards", easing: "ease-out" }));
-    }
+    /* a different way in each time: the picture arrives one way, the words another */
+    const kind = el.dataset.in === "slide" || !ENTER[el.dataset.in] ? ENTRIES[Math.floor(Math.random() * ENTRIES.length)] : el.dataset.in;
+    A($(".hs-art", el), ENTER[kind], { duration: 750, easing: "cubic-bezier(.2,.9,.3,1.2)" });
+    $$(".hs-txt > *", el).forEach((t, k) => A(t, [{ transform: "translateX(-40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, delay: k * 120, fill: "backwards", easing: "ease-out" }));
   };
   const arm_ = (ms) => { clearTimeout(timer); left = ms; t0 = Date.now(); timer = setTimeout(tick, ms); };
   const tick = () => { if (document.hidden || held) { arm_(600); return; } show(cur + 1); arm_(DUR); };
@@ -125,23 +152,26 @@
   const free = () => { held = Math.max(0, held - 1); if (held) return; dots.classList.remove("paused"); arm_(left); };
   stage.addEventListener("mouseenter", hold); stage.addEventListener("mouseleave", free);
   stage.addEventListener("focusin", hold); stage.addEventListener("focusout", free);
-  dots.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) { go(Number(b.dataset.i)); } };
-  /* swipe on touch, drag with the mouse pen */
+  dots.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) go(Number(b.dataset.i)); };
   let sx = 0, sy = 0, sw = false, moved = false;
   stage.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; sw = true; moved = false; if (e.pointerType === "touch") hold(); });
   stage.addEventListener("pointermove", (e) => { if (sw && Math.abs(e.clientX - sx) > 12) moved = true; });
-  const end = (e) => {
+  stage.addEventListener("pointerup", (e) => {
     if (!sw) return; sw = false;
     const dx = e.clientX - sx, dy = e.clientY - sy;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) go(cur + (dx < 0 ? 1 : -1));
     if (e.pointerType === "touch") free();
-  };
-  stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", (e) => { sw = false; if (e.pointerType === "touch") free(); });
+  });
+  stage.addEventListener("pointercancel", (e) => { sw = false; if (e.pointerType === "touch") free(); });
   stage.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved = false; } }, true);
   stage.setAttribute("role", "region"); stage.setAttribute("aria-roledescription", "carousel"); stage.setAttribute("aria-label", "How we build your home");
   stage.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { go(cur + 1); e.preventDefault(); } if (e.key === "ArrowLeft") { go(cur - 1); e.preventDefault(); } });
   document.addEventListener("keydown", (e) => { if (e.target.closest && e.target.closest("input,textarea,select")) return; if (e.altKey && e.key === "ArrowRight") go(cur + 1); if (e.altKey && e.key === "ArrowLeft") go(cur - 1); });
-  show(0); arm_(DUR);
+
+  /* a new set every 30 minutes, even if the page stays open */
+  const refresh = () => { const sl = slotNow(); if (sl === mountedSlot) return; mountedSlot = sl; mount(pickSet(sl)); };
+  refresh(); setInterval(refresh, 20000);
+  window.hkBannerSet = () => ({ slot: mountedSlot, nextChangeInMin: Math.ceil(((mountedSlot + 1) * SLOT_MS - Date.now()) / 60000), titles: slides.map((s) => $("h3", s).textContent) });
 
   /* sticks under the header, shrinks to a slim strip once you scroll */
   const onScroll = () => { const c = window.scrollY > 320; if (box.classList.contains("compact") !== c) box.classList.toggle("compact", c); };
