@@ -104,7 +104,8 @@ input,select,textarea,.field input,.field select,.field textarea{border-radius:2
 .skip{position:absolute;left:-999px;top:0;background:var(--brass);color:#120d00;padding:.7rem 1rem;z-index:1000;font-weight:700}
 .skip:focus{left:0}
 .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
-button,.btn,select,input[type=checkbox]{min-height:40px}
+button,.btn,select{min-height:40px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:#f5c542}.field.check{display:flex;align-items:center;gap:.7rem;flex-direction:row-reverse;justify-content:flex-end}
 .footer-contact{display:flex;flex-direction:column;gap:.3rem;font-size:.9rem}
 .footer-contact a{color:var(--chalk)}
 /* ===== the website as a building site ===== */
