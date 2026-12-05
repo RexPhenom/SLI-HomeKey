@@ -6,19 +6,23 @@
   if (!box || !stage) return;
   const NS = "http://www.w3.org/2000/svg";
   const SK = ["#8d5a3b", "#6b4226", "#a56b46", "#5a3825"];
+  /* the sky changes with each banner set: dawn, midday, golden hour, dusk or night */
+  let SKYP = { a: "#7fc4ff", b: "#e6f4ff", sun: "#fff1b8", glow: ".5", night: false };
   const A = (el, kf, o) => { try { return el && el.animate(kf, o); } catch (e) { return null; } };
 
   /* ---------- little illustrated people and scenes ---------- */
   const arm = (x, y, len, col, extra, an) => `<g data-an="${an || "swing"}" data-o="t"><rect x="${x}" y="${y}" width="7" height="${len}" rx="3.5" fill="${col}"/>${extra || ""}</g>`;
-  const person = (x, y, shirt, skin, armSvg, flip) => `<g transform="translate(${x},${y}) scale(${flip ? -1 : 1},1)"><rect x="-9" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="2" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="-12" y="-52" width="24" height="30" rx="8" fill="${shirt}"/><circle cx="0" cy="-60" r="9" fill="${skin}"/><path d="M-11 -62a11 11 0 0 1 22 0z" fill="#f5c542"/><rect x="-13" y="-63" width="26" height="4" rx="2" fill="#e0a800"/>${armSvg || ""}</g>`;
-  const sky = (a, b, id) => `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="200" fill="url(#sk${id})"/>`;
-  const sun = `<circle data-an="twinkle" data-o="c" cx="250" cy="38" r="20" fill="#ffe08a" opacity=".95"/>`;
+  const person = (x, y, shirt, skin, armSvg, flip) => `<g filter="url(#ph)" transform="translate(${x},${y}) scale(${flip ? -1 : 1},1)"><rect x="-9" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="2" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="-12" y="-52" width="24" height="30" rx="8" fill="${shirt}"/><circle cx="0" cy="-60" r="9" fill="${skin}"/><path d="M-11 -62a11 11 0 0 1 22 0z" fill="#f5c542"/><rect x="-13" y="-63" width="26" height="4" rx="2" fill="#e0a800"/>${armSvg || ""}</g>`;
+  const sky = (a, b, id, fixed) => { const c1 = fixed ? a : SKYP.a, c2 = fixed ? b : SKYP.b; return `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="200" fill="url(#sk${id})"/>` + (!fixed && SKYP.night ? `<g fill="#fff" opacity=".8"><circle cx="30" cy="24" r="1.2"/><circle cx="76" cy="46" r=".9"/><circle cx="120" cy="16" r="1.3"/><circle cx="188" cy="40" r=".9"/><circle cx="226" cy="14" r="1.1"/><circle cx="280" cy="52" r="1"/><circle cx="150" cy="58" r=".8"/></g>` : ""); };
+  const sun = () => SKYP.night ? `<circle data-an="twinkle" data-o="c" cx="248" cy="38" r="14" fill="#eef3ff"/><circle cx="254" cy="34" r="12" fill="${SKYP.b}" opacity=".0"/>` : `<circle cx="250" cy="38" r="34" fill="${SKYP.sun}" opacity=".28"/><circle data-an="twinkle" data-o="c" cx="250" cy="38" r="18" fill="${SKYP.sun}"/>`;
   const ground = (c) => `<rect y="172" width="300" height="28" fill="${c || "#7a5a3a"}"/>`;
-  const wrap = (inner) => `<svg viewBox="0 0 300 200" xmlns="${NS}" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
+  /* a photographic finish: soft shadows, warm light, vignette and film grain so the scene reads as a real place */
+  const PHOTO = `<defs><filter id="ph" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="2" dy="3" stdDeviation="2.2" flood-color="#000" flood-opacity=".5"/></filter><radialGradient id="vg" cx=".5" cy=".45" r=".78"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient><radialGradient id="gl" cx=".84" cy=".2" r=".7"><stop offset="0" stop-color="#fff2c9" stop-opacity=".5"/><stop offset="1" stop-color="#fff2c9" stop-opacity="0"/></radialGradient><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient><filter id="gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter></defs>`;
+  const wrap = (inner) => `<svg viewBox="0 0 300 200" xmlns="${NS}" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid meet">${PHOTO}${inner}<rect y="120" width="300" height="80" fill="url(#gd)"/><rect width="300" height="200" fill="url(#gl)"/>${SKYP.night ? '<rect width="300" height="200" fill="#0a1a4a" opacity=".42"/>' : ""}<rect width="300" height="200" fill="url(#vg)"/><rect width="300" height="200" filter="url(#gr)" opacity=".16" style="mix-blend-mode:overlay"/></svg>`;
   const blocks = (x0, y0, cols, rows) => { let s = ""; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s += `<rect data-an="pop" data-d="${r * 450 + c * 60}" x="${x0 + c * 22 + (r % 2 ? 11 : 0)}" y="${y0 - r * 12}" width="20" height="10" rx="1.5" fill="${r % 2 ? "#c9925a" : "#d9a066"}" stroke="#8d5f33" stroke-width=".6"/>`; return s; };
 
   const SCENES = {
-    dig: () => wrap(sky("#9fd3ff", "#fff3c4", 1) + sun + ground("#7a5a3a") + `<rect x="50" y="150" width="130" height="24" fill="#4a3322"/><path d="M190 172q28-38 64 0z" fill="#8a6240"/>` +
+    dig: () => wrap(sky("#9fd3ff", "#fff3c4", 1) + sun() + ground("#7a5a3a") + `<rect x="50" y="150" width="130" height="24" fill="#4a3322"/><path d="M190 172q28-38 64 0z" fill="#8a6240"/>` +
       person(95, 172, "#2a9d8f", SK[0], arm(8, -50, 26, SK[0], `<rect x="9" y="-26" width="3" height="30" fill="#6b4226"/><path d="M5 4h11l-3 9H8z" fill="#9aa6bf"/>`)) +
       `<g data-an="push"><g transform="translate(228,150)"><path d="M0 0h34l-6 16H6z" fill="#e0561d"/><circle cx="14" cy="22" r="6" fill="#222"/></g>${person(220, 172, "#e0a800", SK[1], arm(8, -48, 22, SK[1]))}</g>`),
     wall: () => wrap(sky("#bfe4ff", "#fff8dd", 2) + ground("#8a6a45") + blocks(70, 160, 7, 5) +
@@ -31,7 +35,7 @@
     finish: () => wrap(sky("#cfe9ff", "#fff1d6", 4) + `<rect y="0" width="300" height="172" fill="#f4ead8"/><rect x="190" y="20" width="60" height="70" rx="3" fill="#8fd3ff" stroke="#fff" stroke-width="4"/>` + ground("#9b7b52") +
       `<rect data-an="grow" data-o="l" x="40" y="40" width="110" height="90" fill="#2a9d8f" opacity=".85"/>` + person(160, 172, "#264653", SK[1], arm(8, -50, 24, SK[1], `<rect x="9" y="-32" width="16" height="8" rx="2" fill="#e0561d"/>`, "roll")) +
       person(60, 172, "#e0a800", SK[3], arm(8, -48, 22, SK[3], `<path d="M10 -26q16 -6 22 6" stroke="#222" stroke-width="2" fill="none"/>`, "wave")) + `<circle data-an="twinkle" data-o="c" cx="70" cy="60" r="5" fill="#ffe08a"/>`),
-    abroad: () => wrap(sky("#0a1a3f", "#16407e", 5) + `<g fill="#fff" opacity=".7"><circle cx="30" cy="30" r="1.5"/><circle cx="90" cy="18" r="1.2"/><circle cx="210" cy="34" r="1.5"/><circle cx="270" cy="22" r="1.2"/></g>` +
+    abroad: () => wrap(sky("#0a1a3f", "#16407e", 5, true) + `<g fill="#fff" opacity=".7"><circle cx="30" cy="30" r="1.5"/><circle cx="90" cy="18" r="1.2"/><circle cx="210" cy="34" r="1.5"/><circle cx="270" cy="22" r="1.2"/></g>` +
       `<path data-an="fly" d="M-30 70l22-6 8-14 4 14 24-2-24 12z" fill="#fff"/><path d="M0 74q150-40 300 0" stroke="#ffe08a" stroke-width="1.5" stroke-dasharray="4 5" fill="none" opacity=".7"/>` +
       `<rect x="95" y="62" width="110" height="122" rx="14" fill="#0b0f1a" stroke="#f5c542" stroke-width="3"/><rect x="104" y="76" width="92" height="94" rx="6" fill="#bfe4ff"/><rect x="118" y="116" width="64" height="40" fill="#e8d3b0"/><path d="M112 118l38-30 38 30z" fill="#b5391c"/>` +
       `<g data-an="bob">${person(222, 186, "#2a9d8f", SK[0], arm(8, -50, 22, SK[0], "", "wave"))}</g><g data-an="bob">${person(78, 186, "#e76f51", SK[2], arm(8, -50, 22, SK[2], "", "wave"), true)}</g>`),
@@ -47,7 +51,13 @@
     { scene: "roof", theme: "wine", effect: "float", eyebrow: "Step 3: Roof on", title: "A crew on the roof, a helper at every ladder", subtitle: "Carpenters and roofers cover your home before the rains.", cta: "Meet the crafts", link: "craft.html" },
     { scene: "finish", theme: "royal", effect: "sparkle", eyebrow: "Step 4: Finishing", title: "Painters and fitters make it a home", subtitle: "Every finish is checked before you are asked to pay for the next stage.", cta: "Choose a building", link: "building-types.html" },
     { scene: "abroad", theme: "navy", effect: "tilt", eyebrow: "Always connected", title: "Watch your build from any country", subtitle: "Photos and updates reach your phone after every site visit.", cta: "Start my build", link: "#request" },
-    { scene: "key", theme: "gold", effect: "pulse", eyebrow: "The big day", title: "You collect the key", subtitle: "Handover happens only after every snag is cleared.", cta: "Start my build", link: "#request" }
+    { scene: "key", theme: "gold", effect: "pulse", eyebrow: "The big day", title: "You collect the key", subtitle: "Handover happens only after every snag is cleared.", cta: "Start my build", link: "#request" },
+    { scene: "dig", theme: "emerald", effect: "float", eyebrow: "Honest start", title: "A clear estimate before a single block is laid", subtitle: "Choose your building type and see a realistic range first.", cta: "Estimate my build", link: "#estimate" },
+    { scene: "wall", theme: "royal", effect: "zoom", eyebrow: "Quality control", title: "Every course of blocks is checked and photographed", subtitle: "Level, line and plumb are verified before the next stage starts.", cta: "See how it works", link: "how-it-works.html" },
+    { scene: "roof", theme: "navy", effect: "shine", eyebrow: "Skilled crafts", title: "Carpenters, welders, tilers and painters in one team", subtitle: "Every craft you need, vetted and supervised.", cta: "Meet the crafts", link: "craft.html" },
+    { scene: "finish", theme: "wine", effect: "tilt", eyebrow: "Your choice of home", title: "From a self contained room to a full duplex", subtitle: "Pick the building that fits your family and your budget.", cta: "Choose a building", link: "building-types.html" },
+    { scene: "abroad", theme: "emerald", effect: "sparkle", eyebrow: "Peace of mind", title: "Staged payments that follow real progress", subtitle: "You pay for the next stage only after the last one is confirmed.", cta: "View packages", link: "packages.html" },
+    { scene: "key", theme: "royal", effect: "float", eyebrow: "Turnkey", title: "Furniture, fence and finishing included if you want them", subtitle: "Come home to a house that is ready to live in.", cta: "Start my build", link: "#request" }
   ];
   /* ALL banners feed one pool: the six builder scenes plus every active banner from Admin. */
   let extra = [];
@@ -56,20 +66,39 @@
     extra = (r.data || []).filter((b) => b.message).map((b) => ({ title: b.message, eyebrow: b.eyebrow, subtitle: b.subtitle, cta: b.cta_label, link: b.link_url || "#request", image: safeImg(b.image_url), theme: b.theme || "gold", effect: b.effect || "", fixed: !!b.effect }));
   } catch (e) { /* the builder scenes still play */ }
   const POOL = STORY.concat(extra);
-  const SLOT_MS = 30 * 60 * 1000, SET_SIZE = 6;
+  const SLOT_MS = 30 * 60 * 1000, SET_SIZE = 6, CYCLE_SLOTS = 144; /* 144 half hours = 3 days */
   const THEMES = ["gold", "navy", "emerald", "royal", "wine", "sunset"];
   const EFFECTS = ["slide", "shine", "zoom", "float", "pulse", "tilt", "sparkle"];
   const ENTRIES = ["slide", "drop", "zoom", "flip", "wipe", "rise"];
-  /* every visitor sees the same set in the same half hour, and a fresh one in the next */
+  const LAYOUTS = ["classic", "split", "poster", "center"];
+  const SKIES = [
+    { n: "dawn", a: "#5e7fb8", b: "#ffd2a1", sun: "#ffb774", glow: ".5", night: false },
+    { n: "noon", a: "#4fa8f0", b: "#e3f3ff", sun: "#fff3c4", glow: ".35", night: false },
+    { n: "golden", a: "#e89a4c", b: "#ffe2a8", sun: "#ffd27a", glow: ".7", night: false },
+    { n: "dusk", a: "#46306e", b: "#f08a5d", sun: "#ffc08a", glow: ".5", night: false },
+    { n: "night", a: "#070f2c", b: "#1a3470", sun: "#eef3ff", glow: ".2", night: true },
+    { n: "overcast", a: "#8c9aa8", b: "#d7dde3", sun: "#f3f5f7", glow: ".15", night: false }
+  ];
+  const FEATURES = ["plain", "ribbon", "frame", "glow", "stripe", "badge"];
+  /* 4 layouts x 6 skies x 6 themes = 144 unique designs: one per half hour for 3 days.
+     Each new 3 day cycle shuffles the deck again, so the order is new but never repeats inside a cycle. */
+  const DECK = []; LAYOUTS.forEach((l) => SKIES.forEach((k) => THEMES.forEach((t) => DECK.push({ layout: l, sky: k, theme: t }))));
   const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const shuffle = (arr, R) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const slotNow = () => Math.floor(Date.now() / SLOT_MS);
+  const cycleOf = (slot) => Math.floor(slot / CYCLE_SLOTS);
+  /* every visitor sees the same design in the same half hour */
   const pickSet = (slot) => {
-    const R = rng(slot * 7919 + 13), pool = POOL.slice();
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const cyc = cycleOf(slot), idx = ((slot % CYCLE_SLOTS) + CYCLE_SLOTS) % CYCLE_SLOTS;
+    const design = shuffle(DECK, rng(cyc * 104729 + 17))[idx];
+    const R = rng(slot * 7919 + 13), feat = FEATURES[Math.floor(R() * FEATURES.length)];
+    SKYP = design.sky;
+    const pool = shuffle(POOL, R);
     return pool.slice(0, Math.min(SET_SIZE, pool.length)).map((r) => Object.assign({}, r, {
       effect: r.fixed ? r.effect : EFFECTS[Math.floor(R() * EFFECTS.length)],
       entry: ENTRIES[Math.floor(R() * ENTRIES.length)],
-      theme: r.scene ? THEMES[Math.floor(R() * THEMES.length)] : r.theme
+      theme: r.scene ? design.theme : r.theme,
+      layout: design.layout, sky: design.sky.n, feat
     }));
   };
 
@@ -105,7 +134,7 @@
     const keep = (a) => { if (a) loops.push(a); return a; };
     stage.innerHTML = rows.map((r) => {
       const art = r.image ? `<div class="hs-art photo"><img src="${esc(r.image)}" alt="" decoding="async" loading="lazy"></div>` : `<div class="hs-art">${SCENES[r.scene] ? SCENES[r.scene]() : '<img src="assets/brand.png" alt="">'}</div>`;
-      return `<a class="hs hs-${esc(r.theme)}" href="${esc(safeUrl(r.link))}" data-fx="${esc(r.effect)}" data-in="${esc(r.entry)}"><span class="hs-fx" aria-hidden="true"></span>
+      return `<a class="hs hs-${esc(r.theme)} lay-${esc(r.layout)} ft-${esc(r.feat)} sky-${esc(r.sky)}" href="${esc(safeUrl(r.link))}" data-fx="${esc(r.effect)}" data-in="${esc(r.entry)}"><span class="hs-fx" aria-hidden="true"></span>
       <img class="hs-logo" src="assets/brand.png" alt="SLI HomeKey" width="44" height="44">
       <div class="hs-txt"><small>${esc(r.eyebrow || "")}</small><h3>${esc(r.title)}</h3>${r.subtitle ? `<p>${esc(r.subtitle)}</p>` : ""}${r.cta ? `<span class="hs-cta">${esc(r.cta)}</span>` : ""}</div>${art}</a>`;
     }).join("");
@@ -118,6 +147,7 @@
       if (t === "fly") keep(A(el, [{ transform: "translateX(0)" }, { transform: "translateX(360px)" }], { duration: 6500, iterations: Infinity, easing: "linear" }));
       if (t === "pop") keep(A(el, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0, offset: 1 }], { duration: 5200, delay: Number(el.dataset.d || 0), iterations: Infinity }));
     });
+    $$(".lay-poster svg, .lay-center svg", stage).forEach((v) => v.setAttribute("preserveAspectRatio", "xMidYMid slice"));
     slides = $$(".hs", stage);
     slides.forEach((el) => {
       const fx = el.dataset.fx, art = $(".hs-art", el), cta = $(".hs-cta", el), band = $(".hs-fx", el);
@@ -174,7 +204,7 @@
   /* a new set every 30 minutes, even if the page stays open */
   const refresh = () => { const sl = slotNow(); if (sl === mountedSlot) return; mountedSlot = sl; mount(pickSet(sl)); };
   refresh(); setInterval(refresh, 20000);
-  window.hkBannerSet = () => ({ slot: mountedSlot, nextChangeInMin: Math.ceil(((mountedSlot + 1) * SLOT_MS - Date.now()) / 60000), titles: slides.map((s) => $("h3", s).textContent) });
+  window.hkBannerSet = () => ({ slot: mountedSlot, cycle: cycleOf(mountedSlot), layout: slides[0] && slides[0].className, nextChangeInMin: Math.ceil(((mountedSlot + 1) * SLOT_MS - Date.now()) / 60000), titles: slides.map((s) => $("h3", s).textContent) });
 
   /* sticks under the header, shrinks to a slim strip once you scroll */
   const onScroll = () => { const c = window.scrollY > 320; if (box.classList.contains("compact") !== c) box.classList.toggle("compact", c); };

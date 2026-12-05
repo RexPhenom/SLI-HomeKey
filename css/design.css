@@ -188,3 +188,34 @@ section{padding:5.5rem 0}
 .req-contact .btn{width:auto;min-height:38px;padding:.55rem 1rem}
 @media (max-width:700px){.req-next{grid-template-columns:1fr}.req-next div{border-right:0;border-bottom:1px solid var(--rule)}.req-next div:last-child{border-bottom:0}}
 .spk{width:3px!important;height:3px!important;border-radius:50%;clip-path:none!important;background:rgba(255,255,255,.85)!important;box-shadow:0 0 4px rgba(255,255,255,.6)}
+
+/* ===== banner designs: layouts, sky moods and features (one design per half hour, 3 day cycle) ===== */
+.hs{isolation:isolate}
+.hs::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.18));mix-blend-mode:soft-light}
+.hs-art svg,.hs-art.photo img{box-shadow:0 14px 28px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.12) inset}
+/* layouts */
+.lay-split{flex-direction:row-reverse;padding:14px 14px 14px 18px}
+.lay-split .hs-logo{left:auto;right:14px}
+.lay-split .hs-txt{padding-left:6px}
+.lay-center{flex-direction:column;justify-content:center;text-align:center;gap:6px}
+.lay-center .hs-art{position:absolute;inset:0;flex:none;max-width:none;opacity:.34;z-index:1}
+.lay-center .hs-art svg,.lay-center .hs-art.photo img{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none;object-fit:cover}
+.lay-center .hs-txt{flex:none;max-width:760px;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.lay-poster .hs-art{position:absolute;inset:0;flex:none;max-width:none;z-index:1}
+.lay-poster .hs-art svg,.lay-poster .hs-art.photo img{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none;object-fit:cover}
+.lay-poster::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,rgba(5,9,20,.82),rgba(5,9,20,.35) 55%,rgba(5,9,20,0))}
+.lay-poster .hs-txt{text-shadow:0 2px 12px rgba(0,0,0,.6);color:#fff}
+.lay-poster.hs-gold .hs-txt{color:#fff}
+/* features */
+.ft-ribbon::after{content:"";position:absolute;top:0;left:0;right:0;height:6px;z-index:4;background:repeating-linear-gradient(135deg,var(--brass) 0 12px,#111 12px 24px)}
+.ft-frame{box-shadow:inset 0 0 0 3px rgba(245,197,66,.8),inset 0 0 0 7px rgba(5,9,20,.55)}
+.ft-glow .hs-cta{box-shadow:0 0 0 3px rgba(245,197,66,.4),0 0 22px rgba(245,197,66,.55)}
+.ft-stripe .hs-txt{border-left:4px solid var(--brass);padding-left:12px}
+.ft-badge .hs-txt small{display:inline-block;background:var(--brass);color:#050914;padding:2px 8px;opacity:1;font-weight:800}
+/* sky moods tint the whole card like real light */
+.sky-dawn::before{background:linear-gradient(180deg,rgba(255,180,120,.18),rgba(0,0,0,.2))}
+.sky-golden::before{background:linear-gradient(180deg,rgba(255,200,110,.22),rgba(0,0,0,.18))}
+.sky-dusk::before{background:linear-gradient(180deg,rgba(120,60,150,.2),rgba(0,0,0,.28))}
+.sky-night::before{background:linear-gradient(180deg,rgba(10,20,70,.3),rgba(0,0,0,.35))}
+.sky-overcast::before{background:linear-gradient(180deg,rgba(180,190,200,.15),rgba(0,0,0,.22))}
+@media (max-width:700px){.lay-split{flex-direction:row-reverse}.lay-center .hs-txt{max-width:100%}.lay-center .hs-art{opacity:.28}}
