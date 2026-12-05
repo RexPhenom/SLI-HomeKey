@@ -94,8 +94,13 @@
         <span class="eyebrow">Start my build</span>
         <h2>Tell us about <span class="gold">your home</span></h2>
         <p>Want to pick your building type and crafts with pictures and track your request? <a href="client.html" style="color:var(--gold);text-decoration:underline">Create a free client account</a>.</p>
-        <p>We reply on WhatsApp or email with a plan and a quote. No payment is taken on this form.</p>
       </div>
+      <div class="req-next reveal" aria-label="What happens after you send">
+        <div><b>1</b><span>You send the request. No payment is taken.</span></div>
+        <div><b>2</b><span>We reply on WhatsApp or email with a plan and a quote.</span></div>
+        <div><b>3</b><span>You approve, then pay stage by stage and watch each one.</span></div>
+      </div>
+      <div class="req-contact reveal" id="reqContact"></div>
       <div class="form-card reveal" id="formCard">
         <form id="reqForm" novalidate>
           <div class="grid2">
@@ -103,6 +108,8 @@
             <div class="field"><label for="f_email">Email *</label><input id="f_email" type="email" maxlength="160" required autocomplete="email"></div>
             <div class="field"><label for="f_wa">WhatsApp number</label><input id="f_wa" maxlength="30" placeholder="+1 555 000 0000" autocomplete="tel"></div>
             <div class="field"><label for="f_country">Country you live in</label><input id="f_country" maxlength="80" autocomplete="country-name"></div>
+            <div class="field"><label for="f_bt">Building type</label><select id="f_bt"><option value="">Not decided yet</option></select></div>
+            <div class="field"><label for="f_when">When do you want to start?</label><select id="f_when"><option value="">Not sure yet</option><option>As soon as possible</option><option>Within 3 months</option><option>Within 6 months</option><option>Within a year</option><option>Just exploring</option></select></div>
             <div class="field"><label for="f_pkg">Package</label><select id="f_pkg"><option value="">Not sure yet</option></select></div>
             <div class="field"><label for="f_loc">Where is the plot? (city / state)</label><input id="f_loc" maxlength="160" placeholder="e.g. Uyo, Akwa Ibom"></div>
             <div class="field full"><label for="f_budget">Budget (optional)</label><input id="f_budget" maxlength="60" placeholder="e.g. ₦25,000,000 or $30,000"></div>

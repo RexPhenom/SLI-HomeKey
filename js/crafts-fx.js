@@ -6,31 +6,31 @@
   const EASE = "ease-in-out", INF = Infinity;
   const P = (o) => Object.assign({ iterations: INF, easing: EASE }, o);
   /* name: [icon keyframes, icon options, photo keyframes] */
+  /* Real motion: things fall with gravity, tools strike and rebound, pendulums lose energy, water drips and splashes. */
+  const G = "cubic-bezier(.55,0,1,.45)";            /* falling: speeds up */
+  const UP = "cubic-bezier(0,.55,.45,1)";           /* rising: slows down */
   const FX = {
-    swing:  [[{ transform: "rotate(-22deg)" }, { transform: "rotate(22deg)" }], P({ duration: 1100, direction: "alternate" }), [{ transform: "scale(1.06) translateX(-2%)" }, { transform: "scale(1.06) translateX(2%)" }]],
-    hammer: [[{ transform: "rotate(-40deg)", offset: 0 }, { transform: "rotate(10deg)", offset: .35 }, { transform: "rotate(-40deg)", offset: 1 }], P({ duration: 900, easing: "cubic-bezier(.6,0,.2,1)" }), [{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: .35 }, { transform: "scale(1)" }]],
-    flicker:[[{ opacity: 1, filter: "brightness(1)" }, { opacity: .55, filter: "brightness(.7)", offset: .08 }, { opacity: 1, filter: "brightness(1.5)", offset: .14 }, { opacity: .8, offset: .2 }, { opacity: 1, filter: "brightness(1)", offset: .3 }, { opacity: 1, offset: 1 }], P({ duration: 2400, easing: "linear" }), [{ filter: "brightness(1)" }, { filter: "brightness(1.35)", offset: .12 }, { filter: "brightness(.85)", offset: .2 }, { filter: "brightness(1)", offset: .3 }, { filter: "brightness(1)" }]],
-    drip:   [[{ transform: "translateY(-14px) scaleY(1.1)", offset: 0 }, { transform: "translateY(10px) scaleY(.85)", offset: .5, easing: "ease-in" }, { transform: "translateY(0) scaleY(1)", offset: .62 }, { transform: "translateY(-14px) scaleY(1.1)", offset: 1 }], P({ duration: 1500 }), [{ transform: "scale(1.05) translateY(-2%)" }, { transform: "scale(1.05) translateY(2%)" }]],
-    spin:   [[{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], P({ duration: 6000, easing: "linear" }), [{ transform: "scale(1.12) rotate(0)" }, { transform: "scale(1.12) rotate(3deg)" }]],
-    slide:  [[{ transform: "translateX(-22px)" }, { transform: "translateX(22px)" }], P({ duration: 1400, direction: "alternate" }), [{ transform: "scale(1.12) translateX(-4%)" }, { transform: "scale(1.12) translateX(4%)" }]],
-    saw:    [[{ transform: "translateX(-16px) rotate(-6deg)" }, { transform: "translateX(16px) rotate(6deg)" }], P({ duration: 380, direction: "alternate" }), [{ transform: "scale(1.08) translateX(-1%)" }, { transform: "scale(1.08) translateX(1%)" }]],
-    rise:   [[{ transform: "translateY(18px)", opacity: .35 }, { transform: "translateY(-8px)", opacity: 1, offset: .6 }, { transform: "translateY(-8px)", opacity: 1, offset: .85 }, { transform: "translateY(18px)", opacity: .35 }], P({ duration: 2800 }), [{ transform: "scale(1.02) translateY(3%)" }, { transform: "scale(1.1) translateY(-3%)" }]],
-    flip:   [[{ transform: "perspective(400px) rotateY(0)" }, { transform: "perspective(400px) rotateY(360deg)" }], P({ duration: 3600, easing: "cubic-bezier(.5,0,.3,1)" }), [{ transform: "scale(1.1)" }, { transform: "scale(1.1) rotate(-2deg)" }]],
-    pulse:  [[{ transform: "scale(.9)" }, { transform: "scale(1.2)" }], P({ duration: 900, direction: "alternate" }), [{ transform: "scale(1)" }, { transform: "scale(1.14)" }]],
-    tilt:   [[{ transform: "perspective(300px) rotateX(-22deg) rotateY(-22deg)" }, { transform: "perspective(300px) rotateX(22deg) rotateY(22deg)" }], P({ duration: 2200, direction: "alternate" }), [{ transform: "scale(1.1) translate(-3%,2%)" }, { transform: "scale(1.1) translate(3%,-2%)" }]],
-    bounce: [[{ transform: "translateY(0) scale(1,1)" }, { transform: "translateY(-22px) scale(.94,1.08)", offset: .45 }, { transform: "translateY(0) scale(1.12,.88)", offset: .72 }, { transform: "translateY(0) scale(1,1)" }], P({ duration: 1300, easing: "cubic-bezier(.3,0,.3,1)" }), [{ transform: "scale(1)" }, { transform: "scale(1.1)" }]],
-    wobble: [[{ transform: "rotate(-9deg) translateX(-4px)" }, { transform: "rotate(9deg) translateX(4px)" }], P({ duration: 700, direction: "alternate" }), [{ transform: "scale(1.08) rotate(-1.2deg)" }, { transform: "scale(1.08) rotate(1.2deg)" }]],
-    shake:  [[{ transform: "translate(0,0)" }, { transform: "translate(-3px,2px)", offset: .1 }, { transform: "translate(3px,-2px)", offset: .2 }, { transform: "translate(-2px,-3px)", offset: .3 }, { transform: "translate(0,0)", offset: .4 }, { transform: "translate(0,0)" }], P({ duration: 1800, easing: "linear" }), [{ transform: "scale(1.06)" }, { transform: "scale(1.06) translate(.6%,.6%)", offset: .1 }, { transform: "scale(1.06) translate(-.6%,0)", offset: .2 }, { transform: "scale(1.06)", offset: .4 }, { transform: "scale(1.06)" }]]
+    pendulum: [[{ transform: "rotate(0)", offset: 0, easing: "ease-in-out" }, { transform: "rotate(-24deg)", offset: .2, easing: "ease-in-out" }, { transform: "rotate(17deg)", offset: .45, easing: "ease-in-out" }, { transform: "rotate(-10deg)", offset: .65, easing: "ease-in-out" }, { transform: "rotate(5deg)", offset: .82, easing: "ease-in-out" }, { transform: "rotate(0)", offset: 1 }], P({ duration: 4200, easing: "linear" }), [{ transform: "scale(1.06) translateX(-1.6%)" }, { transform: "scale(1.06) translateX(1.6%)" }]],
+    hammer: [[{ transform: "rotate(0)", offset: 0, easing: UP }, { transform: "rotate(-48deg)", offset: .55, easing: G }, { transform: "rotate(8deg)", offset: .66 }, { transform: "rotate(-9deg)", offset: .72, easing: "ease-out" }, { transform: "rotate(0)", offset: .8 }, { transform: "rotate(0)", offset: 1 }], P({ duration: 2200, easing: "linear" }), [{ transform: "scale(1.05)" }, { transform: "scale(1.05)", offset: .55 }, { transform: "scale(1.065) translateY(.6%)", offset: .66 }, { transform: "scale(1.05)", offset: .8 }, { transform: "scale(1.05)" }]],
+    flicker: [[{ opacity: 1, filter: "brightness(1)" }, { opacity: .6, filter: "brightness(.7)", offset: .04 }, { opacity: 1, filter: "brightness(1.6)", offset: .07 }, { opacity: .75, filter: "brightness(.85)", offset: .12 }, { opacity: 1, filter: "brightness(1.25)", offset: .16 }, { opacity: 1, filter: "brightness(1)", offset: .24 }, { opacity: 1, offset: 1 }], P({ duration: 3600, easing: "linear" }), [{ filter: "brightness(1)" }, { filter: "brightness(1.35)", offset: .07 }, { filter: "brightness(.85)", offset: .12 }, { filter: "brightness(1)", offset: .24 }, { filter: "brightness(1)" }]],
+    drip: [[{ transform: "translateY(-12px) scale(.85,1.2)", opacity: 0, offset: 0 }, { transform: "translateY(-6px) scale(.9,1.15)", opacity: 1, offset: .08, easing: G }, { transform: "translateY(14px) scale(.9,1.2)", opacity: 1, offset: .5 }, { transform: "translateY(16px) scale(1.25,.55)", opacity: .8, offset: .56, easing: "ease-out" }, { transform: "translateY(15px) scale(1.5,.3)", opacity: 0, offset: .7 }, { transform: "translateY(-12px) scale(.85,1.2)", opacity: 0, offset: 1 }], P({ duration: 2400, easing: "linear" }), [{ transform: "scale(1.05) translateY(-1.5%)" }, { transform: "scale(1.05) translateY(1.5%)" }]],
+    spin: [[{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], P({ duration: 2600, easing: "linear" }), [{ transform: "scale(1.1) rotate(0)" }, { transform: "scale(1.1) rotate(1.5deg)" }]],
+    trowel: [[{ transform: "translateX(-14px) rotate(-4deg)", easing: "ease-in-out" }, { transform: "translateX(14px) rotate(4deg)", easing: "ease-in-out" }, { transform: "translateX(-14px) rotate(-4deg)" }], P({ duration: 3000, easing: "linear" }), [{ transform: "scale(1.08) translateX(-2%)" }, { transform: "scale(1.08) translateX(2%)" }]],
+    saw: [[{ transform: "translateX(-9px) rotate(-3deg)", easing: "ease-in-out" }, { transform: "translateX(9px) rotate(3deg)", easing: "ease-in-out" }, { transform: "translateX(-9px) rotate(-3deg)" }], P({ duration: 900, easing: "linear" }), [{ transform: "scale(1.07) translateX(-.8%)" }, { transform: "scale(1.07) translateX(.8%)" }]],
+    crane: [[{ transform: "translateY(16px) rotate(0)", easing: UP, offset: 0 }, { transform: "translateY(-10px) rotate(-5deg)", easing: "ease-in-out", offset: .4 }, { transform: "translateY(-10px) rotate(4deg)", easing: "ease-in-out", offset: .6 }, { transform: "translateY(-10px) rotate(-1.5deg)", offset: .75 }, { transform: "translateY(-10px) rotate(0)", easing: G, offset: .85 }, { transform: "translateY(16px) rotate(0)", offset: 1 }], P({ duration: 5200, easing: "linear" }), [{ transform: "scale(1.02) translateY(2%)" }, { transform: "scale(1.09) translateY(-2%)" }]],
+    vibrate: [[{ transform: "translate(0,0)" }, { transform: "translate(-1.5px,1px)", offset: .05 }, { transform: "translate(1.5px,-1px)", offset: .1 }, { transform: "translate(-1px,-1.5px)", offset: .15 }, { transform: "translate(1px,1px)", offset: .2 }, { transform: "translate(0,0)", offset: .25 }, { transform: "translate(0,0)" }], P({ duration: 2600, easing: "linear" }), [{ transform: "scale(1.06)" }, { transform: "scale(1.06) translate(.4%,.4%)", offset: .1 }, { transform: "scale(1.06) translate(-.4%,0)", offset: .2 }, { transform: "scale(1.06)", offset: .25 }, { transform: "scale(1.06)" }]],
+    settle: [[{ transform: "translateY(-26px)", offset: 0, easing: G, opacity: 0 }, { transform: "translateY(0)", offset: .22, easing: UP, opacity: 1 }, { transform: "translateY(-7px)", offset: .32, easing: G }, { transform: "translateY(0)", offset: .4, easing: UP }, { transform: "translateY(-2px)", offset: .46, easing: G }, { transform: "translateY(0)", offset: .5 }, { transform: "translateY(0)", offset: .92, opacity: 1 }, { transform: "translateY(0)", offset: 1, opacity: 1 }], P({ duration: 6500, easing: "linear" }), [{ transform: "scale(1.04)" }, { transform: "scale(1.1)" }]],
+    sway: [[{ transform: "rotate(-3deg) translateX(-2px)", easing: "ease-in-out" }, { transform: "rotate(3deg) translateX(2px)", easing: "ease-in-out" }, { transform: "rotate(-3deg) translateX(-2px)" }], P({ duration: 5200, easing: "linear" }), [{ transform: "scale(1.07) translateX(-1.2%)" }, { transform: "scale(1.07) translateX(1.2%)" }]]
   };
   const ORDER = Object.keys(FX);
   /* craft names to the effect that fits the trade */
   const RULES = [
-    [/paint|pop|screed|plaster/, "swing"], [/carpent|wood|door|furnitur|cabinet|joiner|ceiling|roof/, "hammer"],
+    [/paint|pop|screed|plaster/, "pendulum"], [/carpent|wood|door|furnitur|cabinet|joiner|ceiling|roof/, "hammer"],
     [/electri|light|solar|cctv|alarm|inverter|wiring/, "flicker"], [/plumb|water|tank|borehole|septic|pipe|drain/, "drip"],
-    [/weld|iron|steel|gate|burglar|metal|rail/, "shake"], [/tile|floor|pavement|interlock|block|brick|mason/, "slide"],
-    [/saw|cut|timber|aluminium|glass|window|louver/, "saw"], [/excavat|dig|foundation|survey|concret|engineer|architect|rebar|bend/, "rise"],
-    [/air.?con|fan|vent|generator|hvac|cool/, "spin"], [/lock|key|security|fence|wall/, "flip"], [/decor|curtain|interior|landscap|garden|clean|fumigat/, "bounce"],
-    [/design|draught|plan|quantity|supervis|project|manage/, "tilt"], [/lift|elevator|crane|haul|transport|truck|movers?/, "pulse"], [/stone|rock|sand|gravel|quarry|pile/, "wobble"]
+    [/weld|iron|steel|gate|burglar|metal|rail/, "vibrate"], [/tile|floor|pavement|interlock|block|brick|mason/, "trowel"],
+    [/saw|cut|timber|aluminium|glass|window|louver/, "saw"], [/excavat|dig|foundation|survey|concret|engineer|architect|rebar|bend/, "crane"],
+    [/air.?con|fan|vent|generator|hvac|cool/, "spin"], [/lock|key|security|fence|wall/, "sway"], [/decor|curtain|interior|landscap|garden|clean|fumigat/, "settle"],
+    [/design|draught|plan|quantity|supervis|project|manage/, "sway"], [/lift|elevator|crane|haul|transport|truck|movers?/, "crane"], [/stone|rock|sand|gravel|quarry|pile/, "vibrate"]
   ];
   const pick = (name, slug, i, prev) => {
     const key = (slug + " " + name).toLowerCase();
@@ -51,15 +51,9 @@
       try {
         if (ico && getComputedStyle(ico).display !== "none") anims.push(ico.animate(def[0], def[1]));
         if (img) anims.push(img.animate(def[2], Object.assign({}, def[1], { duration: Math.max(def[1].duration * 3, 5000), easing: "ease-in-out", direction: "alternate" })));
-        const tag = card.querySelector(".num");
-        if (tag) anims.push(tag.animate([{ opacity: 1 }, { opacity: .45 }, { opacity: 1 }], { duration: 2400 + (i % 5) * 300, iterations: INF }));
       } catch (e) {}
       live.set(card, anims);
       if (io) io.observe(card);
-      /* the card answers touch and hover with its own twist */
-      const quick = (on) => anims.forEach((a) => { try { a.playbackRate = on ? 2.4 : 1; } catch (e) {} });
-      card.addEventListener("pointerenter", () => quick(true)); card.addEventListener("pointerleave", () => quick(false));
-      card.addEventListener("focus", () => quick(true)); card.addEventListener("blur", () => quick(false));
     });
     busy = false;
   };

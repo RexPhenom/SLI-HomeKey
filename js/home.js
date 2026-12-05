@@ -32,7 +32,10 @@
 
   // Packages
   const sel = $("#f_pkg");
+  sb.from("hk_building_types").select("name").eq("is_active", true).order("sort_order").then(r => (r.data || []).forEach(b => $("#f_bt").append(h("option", { value: b.name, text: b.name }))));
+  const wantBt = new URLSearchParams(location.search).get("type");
   (pk.data || []).forEach(p => sel.append(h("option", { value: p.name, text: p.name + (p.tagline ? ": " + p.tagline : "") })));
+  if (wantBt) setTimeout(() => { const o = [...$("#f_bt").options].find(x => x.value === wantBt); if (o) $("#f_bt").value = wantBt; }, 800);
   const want = new URLSearchParams(location.search).get("pkg");
   if (want && [...sel.options].some(o => o.value === want)) sel.value = want;
   initReveal();
@@ -49,11 +52,12 @@
     if (Date.now() - last < 60000) return toast("Please wait a minute before sending another request.", "err");
 
     const btn = $("#f_btn"); btn.disabled = true; btn.textContent = "Sending…";
+    const when = $("#f_when").value;
     const row = {
-      full_name: name, email, details,
+      full_name: name, email, details: (when ? "Wants to start: " + when + ". " : "") + details,
       whatsapp: $("#f_wa").value.trim() || null, country: $("#f_country").value.trim() || null,
       package: $("#f_pkg").value || null, site_location: $("#f_loc").value.trim() || null,
-      budget: $("#f_budget").value.trim() || null, status: "new"
+      building_type: $("#f_bt").value || null, budget: $("#f_budget").value.trim() || null, status: "new"
     };
     const { error } = await sb.from("hk_requests").insert(row);
     if (error) { btn.disabled = false; btn.textContent = "Send my request →"; return toast(/too many|busy|too long/i.test(error.message || "") ? error.message : "Could not send. Please try again or use WhatsApp.", "err"); }

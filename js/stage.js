@@ -75,21 +75,23 @@
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ORIGIN = { t: "50% 0%", c: "50% 50%", b: "50% 100%", l: "0% 50%" };
+  /* real tools: a hammer is lifted slowly, falls fast, strikes and rebounds; a pendulum swings and settles */
+  const HAM = [{ transform: "rotate(0)", easing: "cubic-bezier(0,.55,.45,1)" }, { transform: "rotate(-48deg)", offset: .55, easing: "cubic-bezier(.55,0,1,.45)" }, { transform: "rotate(7deg)", offset: .66 }, { transform: "rotate(-8deg)", offset: .72, easing: "ease-out" }, { transform: "rotate(0)", offset: .8 }, { transform: "rotate(0)" }];
   const LOOPS = {
-    swing: [[{ transform: "rotate(-28deg)" }, { transform: "rotate(22deg)" }], { duration: 650, easing: "ease-in-out" }],
-    hammer: [[{ transform: "rotate(-45deg)" }, { transform: "rotate(8deg)" }], { duration: 420, easing: "ease-in" }],
-    wave: [[{ transform: "rotate(-12deg)" }, { transform: "rotate(30deg)" }], { duration: 520, easing: "ease-in-out" }],
-    bob: [[{ transform: "translateY(0)" }, { transform: "translateY(-5px)" }], { duration: 520, easing: "ease-in-out" }],
-    push: [[{ transform: "translateX(-16px)" }, { transform: "translateX(14px)" }], { duration: 1500, easing: "ease-in-out" }],
-    roll: [[{ transform: "translateY(-10px)" }, { transform: "translateY(10px)" }], { duration: 850, easing: "ease-in-out" }],
-    twinkle: [[{ transform: "scale(.85)", opacity: .7 }, { transform: "scale(1.15)", opacity: 1 }], { duration: 1400, easing: "ease-in-out" }],
-    grow: [[{ transform: "scaleX(.15)" }, { transform: "scaleX(1)" }], { duration: 2600, easing: "ease-in-out" }]
+    swing: [[{ transform: "rotate(-24deg)", easing: "ease-in-out" }, { transform: "rotate(24deg)", easing: "ease-in-out" }], { duration: 1500 }],
+    hammer: [HAM, { duration: 1500, direction: "normal", easing: "linear" }],
+    wave: [[{ transform: "rotate(-10deg)", easing: "ease-in-out" }, { transform: "rotate(14deg)", easing: "ease-in-out" }], { duration: 1100 }],
+    bob: [[{ transform: "translateY(0)", easing: "ease-in-out" }, { transform: "translateY(-3px)", easing: "ease-in-out" }], { duration: 1300 }],
+    push: [[{ transform: "translateX(-14px)", easing: "ease-in-out" }, { transform: "translateX(12px)", easing: "ease-in-out" }], { duration: 2600 }],
+    roll: [[{ transform: "translateY(-8px)", easing: "ease-in-out" }, { transform: "translateY(8px)", easing: "ease-in-out" }], { duration: 1800 }],
+    twinkle: [[{ transform: "scale(.94)", opacity: .75, easing: "ease-in-out" }, { transform: "scale(1.06)", opacity: 1, easing: "ease-in-out" }], { duration: 2400 }],
+    grow: [[{ transform: "scaleX(.15)", easing: "cubic-bezier(.3,.6,.3,1)" }, { transform: "scaleX(1)" }], { duration: 4200 }]
   };
   const ENTER = {
     slide: [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-    drop: [{ transform: "translateY(-70px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-    zoom: [{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }],
-    flip: [{ transform: "perspective(600px) rotateY(80deg)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    drop: [{ transform: "translateY(-50px)", opacity: 0, easing: "cubic-bezier(.55,0,1,.45)" }, { transform: "none", opacity: 1 }],
+    zoom: [{ transform: "scale(.88)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    flip: [{ transform: "translateX(-40px)", opacity: 0 }, { transform: "none", opacity: 1 }],
     wipe: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
     rise: [{ transform: "translateY(60px)", opacity: 0 }, { transform: "none", opacity: 1 }]
   };
@@ -111,8 +113,8 @@
     box.hidden = false;
     $$("[data-an]", stage).forEach((el) => {
       const t = el.dataset.an; el.style.transformBox = "fill-box"; el.style.transformOrigin = ORIGIN[el.dataset.o || "c"];
-      if (LOOPS[t]) keep(A(el, LOOPS[t][0], Object.assign({ iterations: Infinity, direction: "alternate" }, LOOPS[t][1])));
-      if (t === "spin") keep(A(el, [{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 5000, iterations: Infinity }));
+      if (LOOPS[t]) keep(A(el, LOOPS[t][0], Object.assign({ iterations: Infinity, direction: t === "hammer" ? "normal" : "alternate" }, LOOPS[t][1])));
+      if (t === "spin") keep(A(el, [{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 3200, iterations: Infinity, easing: "linear" }));
       if (t === "fly") keep(A(el, [{ transform: "translateX(0)" }, { transform: "translateX(360px)" }], { duration: 6500, iterations: Infinity, easing: "linear" }));
       if (t === "pop") keep(A(el, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0, offset: 1 }], { duration: 5200, delay: Number(el.dataset.d || 0), iterations: Infinity }));
     });
@@ -120,13 +122,14 @@
     slides.forEach((el) => {
       const fx = el.dataset.fx, art = $(".hs-art", el), cta = $(".hs-cta", el), band = $(".hs-fx", el);
       if (fx === "shine") { band.classList.add("shine"); keep(A(band, [{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(260%) skewX(-18deg)" }], { duration: 2800, iterations: Infinity, easing: "ease-in-out" })); }
-      if (fx === "zoom") keep(A(art, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }], { duration: 3800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
-      if (fx === "float") keep(A(art, [{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }], { duration: 2000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
-      if (fx === "pulse" && cta) keep(A(cta, [{ transform: "scale(1)", boxShadow: "0 0 0 0 rgba(255,255,255,.55)" }, { transform: "scale(1.1)", boxShadow: "0 0 0 12px rgba(255,255,255,0)" }], { duration: 1200, iterations: Infinity, easing: "ease-out" }));
-      if (fx === "tilt") { el.style.perspective = "700px"; keep(A(art, [{ transform: "rotateY(-14deg)" }, { transform: "rotateY(14deg)" }], { duration: 2600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" })); }
-      if (fx === "sparkle") for (let k = 0; k < 14; k++) {
-        const sp = document.createElement("i"); sp.className = "spk"; sp.style.left = Math.random() * 100 + "%"; sp.style.top = Math.random() * 100 + "%"; band.appendChild(sp);
-        keep(A(sp, [{ opacity: 0, transform: "scale(.2) rotate(0)" }, { opacity: 1, transform: "scale(1) rotate(90deg)" }, { opacity: 0, transform: "scale(.2) rotate(180deg)" }], { duration: 1600 + Math.random() * 1400, delay: Math.random() * 2000, iterations: Infinity }));
+      if (fx === "zoom") keep(A(art, [{ transform: "scale(1)" }, { transform: "scale(1.06)" }], { duration: 7000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
+      if (fx === "float") keep(A(art, [{ transform: "translateY(0)" }, { transform: "translateY(-5px)" }], { duration: 3600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
+      if (fx === "pulse" && cta) keep(A(cta, [{ transform: "scale(1)", boxShadow: "0 0 0 0 rgba(255,255,255,.55)" }, { transform: "scale(1.04)", boxShadow: "0 0 0 10px rgba(255,255,255,0)" }], { duration: 2400, iterations: Infinity, easing: "ease-out" }));
+      if (fx === "tilt") keep(A(art, [{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }], { duration: 5200, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
+      if (fx === "sparkle") for (let k = 0; k < 16; k++) {
+        /* dust in a shaft of light: tiny motes that drift up slowly and fade */
+        const sp = document.createElement("i"); sp.className = "spk"; const x = Math.random() * 100, y = 40 + Math.random() * 60; sp.style.left = x + "%"; sp.style.top = y + "%"; band.appendChild(sp);
+        keep(A(sp, [{ opacity: 0, transform: "translate(0,0)" }, { opacity: .8, offset: .25 }, { opacity: 0, transform: "translate(" + (Math.random() * 30 - 15) + "px," + -(40 + Math.random() * 50) + "px)" }], { duration: 5000 + Math.random() * 4000, delay: Math.random() * 5000, iterations: Infinity, easing: "ease-out" }));
       }
     });
     cur = -1; show(0); arm_(DUR);
@@ -142,7 +145,7 @@
     if (prev) A(prev, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
     /* a different way in each time: the picture arrives one way, the words another */
     const kind = el.dataset.in === "slide" || !ENTER[el.dataset.in] ? ENTRIES[Math.floor(Math.random() * ENTRIES.length)] : el.dataset.in;
-    A($(".hs-art", el), ENTER[kind], { duration: 750, easing: "cubic-bezier(.2,.9,.3,1.2)" });
+    A($(".hs-art", el), ENTER[kind], { duration: 750, easing: "cubic-bezier(.22,.61,.36,1)" });
     $$(".hs-txt > *", el).forEach((t, k) => A(t, [{ transform: "translateX(-40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, delay: k * 120, fill: "backwards", easing: "ease-out" }));
   };
   const arm_ = (ms) => { clearTimeout(timer); left = ms; t0 = Date.now(); timer = setTimeout(tick, ms); };

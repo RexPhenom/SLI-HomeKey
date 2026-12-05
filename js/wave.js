@@ -26,14 +26,16 @@
     /* 1. bounce into place, one letter after another */
     letters.forEach(function (l) {
       var i = Number(l.dataset.i);
+      /* a letter drops with gravity, hits the line, squashes a little and rebounds lower each time */
       try { l.animate([
-        { transform: "translateY(-1.4em)", opacity: 0, offset: 0 },
-        { transform: "translateY(0)", opacity: 1, offset: .45, easing: "ease-out" },
-        { transform: "translateY(-.35em)", offset: .62, easing: "ease-in" },
-        { transform: "translateY(0)", offset: .78, easing: "ease-out" },
-        { transform: "translateY(-.1em)", offset: .9, easing: "ease-in" },
-        { transform: "translateY(0)", opacity: 1, offset: 1 }
-      ], { duration: 1500, delay: i * 45, fill: "backwards", easing: "ease-in" }); } catch (e) {}
+        { transform: "translateY(-1.6em)", opacity: 0, offset: 0, easing: "cubic-bezier(.55,0,1,.45)" },
+        { transform: "translateY(0) scale(1.08,.9)", opacity: 1, offset: .38, easing: "cubic-bezier(0,.55,.45,1)" },
+        { transform: "translateY(-.3em)", offset: .55, easing: "cubic-bezier(.55,0,1,.45)" },
+        { transform: "translateY(0) scale(1.04,.96)", offset: .7, easing: "cubic-bezier(0,.55,.45,1)" },
+        { transform: "translateY(-.09em)", offset: .82, easing: "cubic-bezier(.55,0,1,.45)" },
+        { transform: "translateY(0)", offset: .9 },
+        { transform: "none", opacity: 1, offset: 1 }
+      ], { duration: 1700, delay: i * 45, fill: "backwards" }); } catch (e) {}
     });
     /* 2. wave for 20 seconds after every minute of standing still */
     function wave() {

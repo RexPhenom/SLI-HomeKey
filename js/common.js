@@ -40,6 +40,7 @@
   // Picture for a craft or building type: uploaded https image first, else the bundled illustration
   // Wavy letters: wrap each letter of gold headline words so they ripple in sequence
   window.waveText = function (root) {
+    return; /* section headings stay still; only the home headline moves */
     $$("h1 .gold, .sec-head h2 .gold, .page-hero h1", root || document).forEach(function (el) {
       if (el.dataset.wv || el.children.length) return;
       const t = el.textContent; el.dataset.wv = "1"; el.setAttribute("aria-label", t); el.textContent = "";
@@ -77,11 +78,19 @@
   window.initReveal = function () {
     const els = $$(".reveal:not(.in)");
     if (!("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("in")); return; }
+    /* threshold 0 so very tall blocks (the request form) still appear, plus a scroll check as a safety net */
     const io = new IntersectionObserver((ents) => {
       ents.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
     els.forEach(e => io.observe(e));
   };
+  (function safetyNet() {
+    let t = false;
+    const sweep = () => { t = false; $$(".reveal:not(.in)").forEach(e => { const r = e.getBoundingClientRect(); if (r.top < innerHeight * 0.96 && r.bottom > 0) e.classList.add("in"); }); };
+    addEventListener("scroll", () => { if (!t) { t = true; requestAnimationFrame(sweep); } }, { passive: true });
+    addEventListener("load", () => { initReveal(); sweep(); setTimeout(sweep, 1500); });
+    document.addEventListener("DOMContentLoaded", () => initReveal());
+  })();
 
   // Count-up numbers
   window.countUp = function (el, to) {
@@ -155,6 +164,13 @@
         link(site.site_tiktok) ? h("a", { href: link(site.site_tiktok), target: "_blank", rel: "noopener", text: "TikTok" }) : null
       ].filter(Boolean);
       if (items.length) box.append(h("h4", { text: "Contact" }), ...items);
+    }
+    const rc = document.getElementById("reqContact");
+    if (rc && (wa || site.site_phone || site.site_email)) {
+      rc.append(h("b", { text: "Prefer to talk first?" }),
+        wa ? h("a", { class: "btn btn-ghost btn-sm", href: "https://wa.me/" + wa, target: "_blank", rel: "noopener noreferrer", text: "WhatsApp us" }) : null,
+        site.site_phone ? h("a", { class: "btn btn-ghost btn-sm", href: "tel:" + site.site_phone.replace(/[^\d+]/g, ""), text: "Call " + site.site_phone }) : null,
+        site.site_email ? h("a", { class: "btn btn-ghost btn-sm", href: "mailto:" + site.site_email, text: "Email us" }) : null);
     }
     if (!wa) return;
     const a = h("a", {
