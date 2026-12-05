@@ -5,17 +5,6 @@
   const phaseLabel = Object.fromEntries(HK.PHASES.map(p => [p.key, p.label]));
   let crafts = [], counts = {}, filter = "all";
 
-  sb.from("hk_building_types").select("slug,name,floors,description,image_url").eq("is_active", true).order("sort_order").then(function (r) {
-    const g = clear($("#bgrid"));
-    (r.data || []).forEach(function (b, i) {
-      const src = artFor(b, "building");
-      g.append(h("a", { class: "bcard reveal", href: "client.html", style: { "--d": Math.min(i * 0.07, 0.5) + "s" }, "aria-label": "Request a " + b.name },
-        src ? h("img", { src: src, alt: "", loading: "lazy" }) : null,
-        h("div", { class: "bb" }, h("small", { text: b.floors || "" }), h("h3", { text: b.name }), h("p", { text: b.description || "" }), h("span", { class: "go", text: "Request this →" }))));
-    });
-    initReveal();
-  });
-
   const sess = await sb.auth.getSession();
   const member = !!(sess.data && sess.data.session);
   const pk = await sb.from("hk_packages").select("*").order("sort_order");
