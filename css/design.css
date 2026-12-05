@@ -15,7 +15,7 @@ h2{font-weight:800;text-transform:uppercase;line-height:1}
 .btn-gold:hover{background:#ffe08a;box-shadow:6px 6px 0 rgba(245,197,66,.3)}
 .btn-ghost{border-color:var(--rule);color:var(--chalk)}
 .site-header.scrolled{background:rgba(5,9,20,.9);border-bottom:1px solid var(--brass)}
-#nav a:not(.btn){font-weight:600;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+#nav a:not(.btn){white-space:nowrap;font-weight:600;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
 input,select,textarea,.field input,.field select,.field textarea{border-radius:2px!important}
 .chip{border-radius:2px;text-transform:uppercase;letter-spacing:.06em;font-size:.74rem;font-weight:700}
 /* hero */
