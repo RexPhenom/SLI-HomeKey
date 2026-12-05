@@ -91,4 +91,5 @@ input,select,textarea,.field input,.field select,.field textarea{border-radius:2
 .hs-cta{display:inline-block;width:auto;white-space:nowrap}
 .hs-txt{display:block}
 .craft-page{padding-top:3rem}.craft-page h1{font-size:clamp(2.4rem,6vw,4.2rem)}#nav a.on{color:var(--brass)}
-.hero h1 .wv{will-change:transform}
+.hero h1 .hl{will-change:transform}
+.hero h1 .gold{animation:none}
