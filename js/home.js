@@ -21,7 +21,7 @@
   const pk = await sb.from("hk_packages").select("*").order("sort_order");
 
   function lockedCrafts() {
-    $("#craftsHead").textContent = "Every craft your home needs";
+    $("#craftsHead").textContent = "SLI Craft: every trade your home needs";
     $("#craftsSub").textContent = "Create a free account to see all the crafts, with a picture for each and how many craftsmen are ready for it. Craftsmen details are managed by SLI HomeKey for your protection.";
     clear($("#chips"));
     clear($("#craftGrid")).append(h("div", { class: "locked reveal" },
