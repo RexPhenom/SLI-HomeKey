@@ -35,15 +35,15 @@
     root.querySelectorAll(".wv").forEach(function (l) {
       var f = FX[Math.floor(Math.random() * FX.length)](), kf = f[0];
       if (f[2]) l.style.transformOrigin = f[2];
-      try { l.animate(kf, { duration: f[1] * (4.5 + Math.random() * 2), delay: Math.random() * 15000, iterations: Infinity, easing: "ease-in-out" }); } catch (e) {}
+      try { l.animate(kf, { duration: f[1] * (10 + Math.random() * 4), delay: Math.random() * 25000, iterations: Infinity, easing: "ease-in-out" }); } catch (e) {}
     });
     /* the site signs: a crane on one side, a barrier on the other */
     var crane = document.createElement("span"), bar = document.createElement("span");
     crane.textContent = "🏗️"; bar.textContent = "🚧"; [crane, bar].forEach(function (x) { x.setAttribute("aria-hidden", "true"); x.style.cssText = "display:inline-block;font-size:.7em;margin:0 .25em;-webkit-text-fill-color:initial;text-transform:none"; });
     crane.style.transformOrigin = "50% 0%"; root.insertBefore(crane, root.firstChild); root.appendChild(bar);
     try {
-      crane.animate([{ transform: "rotate(-12deg)" }, { transform: "rotate(12deg)" }], { duration: 12000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
-      bar.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: .35, transform: "scale(.92)" }, { opacity: 1, transform: "scale(1)" }], { duration: 5000, iterations: Infinity });
+      crane.animate([{ transform: "rotate(-12deg)" }, { transform: "rotate(12deg)" }], { duration: 20000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+      bar.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: .35, transform: "scale(.92)" }, { opacity: 1, transform: "scale(1)" }], { duration: 8000, iterations: Infinity });
     } catch (e) {}
   });
 })();
