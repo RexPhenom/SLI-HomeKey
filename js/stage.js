@@ -44,7 +44,7 @@
   const STORY = [
     { scene: "dig", theme: "emerald", effect: "slide", eyebrow: "Step 1: Groundwork", title: "We break ground while you are abroad", subtitle: "Trusted diggers and a site foreman start your foundation. You watch it by photo.", cta: "Estimate my build", link: "#estimate" },
     { scene: "wall", theme: "navy", effect: "shine", eyebrow: "Step 2: Walls rise", title: "Block by block, with real hands on site", subtitle: "Masons and helpers build every wall under our supervision.", cta: "See how it works", link: "#how" },
-    { scene: "roof", theme: "wine", effect: "float", eyebrow: "Step 3: Roof on", title: "A crew on the roof, a helper at every ladder", subtitle: "Carpenters and roofers cover your home before the rains.", cta: "Meet the crafts", link: "#crafts" },
+    { scene: "roof", theme: "wine", effect: "float", eyebrow: "Step 3: Roof on", title: "A crew on the roof, a helper at every ladder", subtitle: "Carpenters and roofers cover your home before the rains.", cta: "Meet the crafts", link: "craft.html" },
     { scene: "finish", theme: "royal", effect: "sparkle", eyebrow: "Step 4: Finishing", title: "Painters and fitters make it a home", subtitle: "Every finish is checked before you are asked to pay for the next stage.", cta: "Choose a building", link: "#buildings" },
     { scene: "abroad", theme: "navy", effect: "tilt", eyebrow: "Always connected", title: "Watch your build from any country", subtitle: "Photos and updates reach your phone after every site visit.", cta: "Start my build", link: "#request" },
     { scene: "key", theme: "gold", effect: "pulse", eyebrow: "The big day", title: "You collect the key", subtitle: "Handover happens only after every snag is cleared.", cta: "Start my build", link: "#request" }

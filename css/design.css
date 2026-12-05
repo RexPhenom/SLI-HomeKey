@@ -90,3 +90,4 @@ input,select,textarea,.field input,.field select,.field textarea{border-radius:2
 @media (orientation:landscape) and (max-height:480px){#adsBanner{position:static}.hs-stage{height:170px}}
 .hs-cta{display:inline-block;width:auto;white-space:nowrap}
 .hs-txt{display:block}
+.craft-page{padding-top:3rem}.craft-page h1{font-size:clamp(2.4rem,6vw,4.2rem)}#nav a.on{color:var(--brass)}
