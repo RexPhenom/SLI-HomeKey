@@ -10,7 +10,7 @@
     return '<i data-i="' + (STAGES.length - 1 - i) + '" title="' + s + '"></i>';
   }).join("") + '</div><div class="rise-cap"><small>Stage <b id="riseN">1</b> of 7</small><span id="riseName">' + STAGES[0] + "</span></div>";
   document.body.appendChild(rail);
-  var blocks = rail.querySelectorAll(".rise-stack i"), n = rail.querySelector("#riseN"), nm = rail.querySelector("#riseName");
+  var blocks = rail.querySelectorAll(".rise-stack i"), n = rail.querySelector("#riseN"), nm = rail.querySelector("#riseName"), cap = rail.querySelector(".rise-cap");
   var tick = false;
   function update() {
     tick = false;
@@ -18,7 +18,7 @@
     var done = Math.min(STAGES.length, Math.floor(p * STAGES.length + 0.0001) + (p > 0.003 ? 1 : 0));
     blocks.forEach(function (b) { b.classList.toggle("on", Number(b.dataset.i) < done); });
     rail.classList.toggle("roofed", done >= 4); rail.classList.toggle("keyed", p > 0.985);
-    var cur = Math.max(1, Math.min(7, done)); n.textContent = cur; nm.textContent = STAGES[cur - 1];
+    var cur = Math.max(1, Math.min(7, done)); n.textContent = cur; nm.textContent = STAGES[cur - 1]; cap.setAttribute("data-n", cur);
     document.documentElement.style.setProperty("--rise", p.toFixed(3));
   }
   addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });

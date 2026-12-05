@@ -127,10 +127,14 @@ footer::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;bac
 .rise-cap{margin-top:8px;text-align:center;font-size:.62rem;line-height:1.25;color:#9fb6e8;background:rgba(5,9,20,.8);padding:3px 4px;border:1px solid var(--rule);width:92px}
 .rise-cap b{color:var(--brass)}.rise-cap span{display:block;color:var(--chalk);font-weight:600}
 @media (max-width:1180px){
-  .rise{right:0;left:0;top:0;transform:none;width:auto;flex-direction:row;height:5px;z-index:400}
-  .rise-roof,.rise-cap{display:none}
-  .rise-stack{flex-direction:row-reverse;width:100%;gap:2px}
-  .rise-stack i{flex:1;height:5px;border:0;transform:none;border-radius:0}
+  .rise{right:4px;width:34px;opacity:.88}
+  .rise-roof{border-left-width:17px;border-right-width:17px;border-bottom-width:13px}
+  .rise-stack{width:30px;gap:2px}
+  .rise-stack i{height:11px;transform:translateY(5px)}
+  .rise-cap{width:34px;margin-top:5px;padding:2px 0;font-size:.55rem}
+  .rise-cap small{display:none}
+  .rise-cap span{display:none}
+  .rise-cap::after{content:attr(data-n) "/7";color:var(--brass);font-weight:700}
 }
 /* drawing sheet labels */
 section>.wrap[data-sheet]{position:relative}
