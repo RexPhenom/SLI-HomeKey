@@ -29,6 +29,7 @@
   // Only allow safe link targets from the database.
   window.safeUrl = function (u) {
     if (!u) return "#";
+    if (/^[a-z0-9-]+\.html(\?[^\s]*)?(#[^\s]*)?$/i.test(u)) return u;
     if (u.startsWith("#") || (u.startsWith("/") && !u.startsWith("//") && !u.startsWith("/\\"))) return u;
     try { const x = new URL(u); return ["http:", "https:", "mailto:", "tel:"].includes(x.protocol) ? x.href : "#"; }
     catch { return "#"; }

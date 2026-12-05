@@ -32,15 +32,9 @@
 
   // Packages
   const sel = $("#f_pkg");
-  const pgrid = clear($("#pkgs"));
-  (pk.data || []).forEach((p, i) => {
-    sel.append(h("option", { value: p.name, text: p.name + (p.tagline ? ": " + p.tagline : "") }));
-    pgrid.append(h("div", { class: "pkg reveal" + (p.slug === "turnkey" ? " best" : ""), style: { "--d": i * 0.12 + "s" } },
-      h("h3", { text: p.name }), h("div", { class: "tl", text: p.tagline || "" }),
-      h("ul", null, (Array.isArray(p.features) ? p.features : []).map(f => h("li", { text: String(f) }))),
-      h("a", { class: "btn " + (p.slug === "turnkey" ? "btn-gold" : "btn-ghost"), href: "#request", text: "Choose " + p.name,
-        onclick: () => { sel.value = p.name; } })));
-  });
+  (pk.data || []).forEach(p => sel.append(h("option", { value: p.name, text: p.name + (p.tagline ? ": " + p.tagline : "") })));
+  const want = new URLSearchParams(location.search).get("pkg");
+  if (want && [...sel.options].some(o => o.value === want)) sel.value = want;
   initReveal();
 
   // Form
