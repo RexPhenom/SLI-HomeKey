@@ -29,7 +29,7 @@
   // Only allow safe link targets from the database.
   window.safeUrl = function (u) {
     if (!u) return "#";
-    if (u.startsWith("#") || u.startsWith("/")) return u;
+    if (u.startsWith("#") || (u.startsWith("/") && !u.startsWith("//") && !u.startsWith("/\\"))) return u;
     try { const x = new URL(u); return ["http:", "https:", "mailto:", "tel:"].includes(x.protocol) ? x.href : "#"; }
     catch { return "#"; }
   };
@@ -136,11 +136,29 @@
   };
 
   // Floating WhatsApp button
-  window.addWhatsApp = function () {
-    if (!HK.WHATSAPP) return;
+  window.addWhatsApp = async function () {
+    /* contact details are editable in Admin (Manual tools, Site and contact details) */
+    let site = {};
+    try { const r = await sb.from("hk_settings").select("key,value").like("key", "site\\_%"); (r.data || []).forEach(x => { if (x.value) site[x.key] = String(x.value); }); } catch (e) { /* the built in number is used */ }
+    const wa = /^\d{8,15}$/.test(site.site_whatsapp || "") ? site.site_whatsapp : HK.WHATSAPP;
+    const box = document.getElementById("siteContact");
+    if (box) {
+      const link = (u) => /^https:\/\//i.test(u || "") ? u : null;
+      const items = [
+        site.site_phone ? h("a", { href: "tel:" + site.site_phone.replace(/[^\d+]/g, ""), text: site.site_phone }) : null,
+        site.site_email ? h("a", { href: "mailto:" + site.site_email, text: site.site_email }) : null,
+        site.site_address ? h("span", { text: site.site_address }) : null,
+        site.site_hours ? h("span", { text: site.site_hours }) : null,
+        link(site.site_facebook) ? h("a", { href: link(site.site_facebook), target: "_blank", rel: "noopener", text: "Facebook" }) : null,
+        link(site.site_instagram) ? h("a", { href: link(site.site_instagram), target: "_blank", rel: "noopener", text: "Instagram" }) : null,
+        link(site.site_tiktok) ? h("a", { href: link(site.site_tiktok), target: "_blank", rel: "noopener", text: "TikTok" }) : null
+      ].filter(Boolean);
+      if (items.length) box.append(h("h4", { text: "Contact" }), ...items);
+    }
+    if (!wa) return;
     const a = h("a", {
-      class: "wa-fab", href: "https://wa.me/" + HK.WHATSAPP + "?text=" + encodeURIComponent("Hello SLI HomeKey, I want to build a home in Nigeria."),
-      target: "_blank", rel: "noopener", "aria-label": "Chat on WhatsApp"
+      class: "wa-fab", href: "https://wa.me/" + wa + "?text=" + encodeURIComponent("Hello SLI HomeKey, I want to build a home in Nigeria."),
+      target: "_blank", rel: "noopener noreferrer", "aria-label": "Chat on WhatsApp"
     }, h("span", { text: "💬" }), h("b", { text: "Chat with us" }));
     document.body.append(a);
   };

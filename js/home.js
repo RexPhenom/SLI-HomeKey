@@ -73,7 +73,7 @@
       budget: $("#f_budget").value.trim() || null, status: "new"
     };
     const { error } = await sb.from("hk_requests").insert(row);
-    if (error) { btn.disabled = false; btn.textContent = "Send my request →"; return toast("Could not send. Please try again or use WhatsApp.", "err"); }
+    if (error) { btn.disabled = false; btn.textContent = "Send my request →"; return toast(/too many|busy|too long/i.test(error.message || "") ? error.message : "Could not send. Please try again or use WhatsApp.", "err"); }
     localStorage.setItem("hk_last", String(Date.now()));
     clear($("#formCard")).append(h("div", { class: "success" },
       h("div", { class: "tick", text: "✓" }), h("h3", { text: "Request received!" }),

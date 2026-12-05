@@ -94,14 +94,19 @@
       '<div id="lm" class="msg err" ' + (msg ? "" : "hidden") + ">" + esc(msg || "") + "</div></div>";
     var say = function (t, ok) { var m = $("#lm"); m.hidden = false; m.className = "msg " + (ok ? "ok" : "err"); m.textContent = t; };
     $("#lf").addEventListener("submit", function (e) {
-      e.preventDefault(); $("#lb").disabled = true;
+      e.preventDefault();
+      var lockUntil = Number(sessionStorage.getItem("hk_lock") || 0);
+      if (Date.now() < lockUntil) return say("Too many wrong attempts. Wait " + Math.ceil((lockUntil - Date.now()) / 1000) + " seconds and try again.");
+      $("#lb").disabled = true;
       sb.auth.signInWithPassword({ email: $("#le").value.trim(), password: $("#lp").value }).then(function (r) {
         $("#lb").disabled = false;
         if (r.error) {
+          var fails = Number(sessionStorage.getItem("hk_fail") || 0) + 1; sessionStorage.setItem("hk_fail", String(fails));
+          if (fails >= 5) { sessionStorage.setItem("hk_lock", String(Date.now() + Math.min(900, 30 * Math.pow(2, fails - 5)) * 1000)); }
           var m = /invalid login/i.test(r.error.message) ? "Wrong email or password. Check them, or tap Forgot password to reset." : r.error.message;
           return say(m);
         }
-        boot();
+        sessionStorage.removeItem("hk_fail"); sessionStorage.removeItem("hk_lock"); boot();
       });
     });
     $("#lfp").onclick = function () {
@@ -147,7 +152,11 @@
       S.user = s.user;
       sb.from("hk_admins").select("user_id").eq("user_id", s.user.id).maybeSingle().then(function (a) {
         if (a.error || !a.data) return viewNoAccess(s.user);
-        viewApp();
+        sb.auth.mfa.getAuthenticatorAssuranceLevel().then(function (m) {
+          if (m.data && m.data.nextLevel === "aal2" && m.data.currentLevel !== "aal2") return viewMfa();
+          if (!sessionStorage.getItem("hk_signed")) { sessionStorage.setItem("hk_signed", "1"); logAct(null, "Admin signed in", s.user.email); }
+          idleStart(); viewApp();
+        });
       });
     });
   }
@@ -179,13 +188,13 @@
     });
     sb.rpc("hk_my_role").then(function (r) { S.role = r.data || "staff"; if (S.role !== "owner" && OWNER_TABS.indexOf(S.tab) > -1) S.tab = "projects"; drawTabs(); return loadCrafts(); }).then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["team", "Team"], ["log", "Activity"]];
-  var OWNER_TABS = ["pays", "clients", "msgs", "settings", "team"];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["manual", "Manual tools"], ["data", "Backup and export"], ["security", "Security"], ["team", "Team"], ["log", "Activity"]];
+  var OWNER_TABS = ["pays", "clients", "msgs", "settings", "team", "data", "security"];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.filter(function (t) { return S.role === "owner" || OWNER_TABS.indexOf(t[0]) < 0; }).map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
     var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
   }
-  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs })[S.tab](); }
+  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs, manual: paneManual, data: paneData, security: paneSecurity })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -1327,6 +1336,168 @@
       return { spent: spent, html: '<h3 class="sub">Craftsmen still owed (' + money(owed.reduce(function (t, x) { return t + x.owe; }, 0)) + ')</h3><div class="rows">' +
         (owed.length ? owed.slice(0, 40).map(function (x) { return '<div class="row"><div class="grow"><b>' + esc((x.a.hk_craftsmen || {}).full_name || "") + " · " + money(x.owe) + "</b><small>" + esc((x.a.hk_crafts || {}).name || "") + " · " + esc((x.a.hk_projects || {}).ref || "") + " · " + (x.a.status === "approved" ? "approved, ready to pay" : esc(x.a.status.replace("_", " "))) + "</small></div></div>"; }).join("") : '<p class="empty">Nobody is owed anything.</p>') + "</div>" };
     });
+  }
+
+  /* =====================================================================
+     MANUAL TOOLS, SITE DETAILS, BACKUP AND EXPORT, SECURITY, TWO STEP SIGN IN
+     ===================================================================== */
+  var SITEKEYS = [["site_whatsapp", "WhatsApp number (digits only, with country code)"], ["site_phone", "Phone number shown on the site"], ["site_email", "Public contact email"],
+    ["site_address", "Office or meeting address"], ["site_hours", "Opening hours"], ["site_facebook", "Facebook page link"], ["site_instagram", "Instagram link"], ["site_tiktok", "TikTok link"]];
+
+  function requestForm() {
+    var bt = (S.btypes || []).map(function (b) { return [b.slug, b.name]; });
+    openForm({ title: "Add a request manually", saveLabel: "Add request", fields: [
+      { name: "full_name", label: "Client full name *", required: true, full: true }, { name: "email", label: "Email *", type: "email", required: true }, { name: "whatsapp", label: "WhatsApp or phone" },
+      { name: "country", label: "Country they live in" }, { name: "source", label: "Where did they come from?", type: "select", value: "whatsapp", options: [["whatsapp", "WhatsApp"], ["phone", "Phone call"], ["walk-in", "Walk in"], ["referral", "Referral"], ["social", "Social media"], ["other", "Other"]] },
+      { name: "building_type", label: "Building type", type: "select", options: [["", "Not decided"]].concat(bt) }, { name: "package", label: "Package wanted" },
+      { name: "site_location", label: "Plot location", full: true }, { name: "budget", label: "Budget" }, { name: "details", label: "What did they ask for?", type: "textarea", full: true }],
+      onSave: function (v) {
+        return sb.from("hk_requests").insert({ full_name: v.full_name, email: v.email, whatsapp: v.whatsapp || null, country: v.country || null, source: v.source, building_type: v.building_type || null, package: v.package || null, site_location: v.site_location || null, budget: v.budget || null, details: v.details || null, status: "new" }).then(unwrap)
+          .then(function () { return logAct(null, "Request added manually", v.full_name); }).then(function () { toast("Request added"); loadCrafts(); S.tab = "reqs"; drawTabs(); route(); });
+      } });
+  }
+
+  function siteForm() {
+    sb.from("hk_settings").select("key,value").like("key", "site\\_%").then(function (r) {
+      unwrap(r); var v = {}; r.data.forEach(function (x) { v[x.key] = x.value; });
+      openForm({ title: "Site and contact details", saveLabel: "Save", fields: SITEKEYS.map(function (k) { return { name: k[0], label: k[1], value: v[k[0]] || "", full: k[0] === "site_address" }; }),
+        onSave: function (x) {
+          var bad = ["site_facebook", "site_instagram", "site_tiktok"].filter(function (k) { return x[k] && !/^https:\/\//i.test(x[k]); });
+          if (bad.length) throw new Error("Social links must start with https://");
+          if (x.site_whatsapp && !/^\d{8,15}$/.test(x.site_whatsapp)) throw new Error("WhatsApp number must be digits only, for example 2349063650986");
+          return sb.from("hk_settings").upsert(SITEKEYS.map(function (k) { return { key: k[0], value: x[k[0]] || null, updated_at: new Date().toISOString() }; })).then(unwrap)
+            .then(function () { return logAct(null, "Site details updated"); }).then(function () { toast("Saved. The site shows it on the next page load."); });
+        } });
+    });
+  }
+
+  function paneManual() {
+    S.proj = null;
+    var owner = S.role === "owner";
+    var tiles = [
+      ["req", "Add a request", "Someone messaged you on WhatsApp or called? Enter them here so they join the list."],
+      ["pj", "Create a project", "Start a build for a client, then add stages, craftsmen and payments."],
+      ["open", "Open a project", "Record a payment, post a site update, add a snag or approve work."],
+      ["man", "Add a craftsman", "Add one craftsman with their phone and trade."],
+      ["msg", "Message a client", "Send a notice to one client or to everyone."],
+      ["reset", "Send a password reset", "Email a client or staff member a link to set a new password."]
+    ].concat(owner ? [["site", "Site and contact details", "WhatsApp number, phone, email, address and social links shown on the website."]] : []);
+    $("#pane").innerHTML = '<p class="hint" style="margin-bottom:1rem">Quick actions for things you do by hand. Everything you change is written to the Activity log.</p><div class="tiles">' +
+      tiles.map(function (t) { return '<button class="tile" data-k="' + t[0] + '"><b>' + t[1] + "</b><span>" + t[2] + "</span></button>"; }).join("") + "</div>";
+    $("#pane").onclick = function (e) {
+      var b = e.target.closest("[data-k]"); if (!b) return; var k = b.dataset.k;
+      if (k === "req") (S.btypes ? Promise.resolve() : loadBtypes()).catch(function () {}).then(requestForm);
+      else if (k === "pj") projectForm();
+      else if (k === "man") manForm();
+      else if (k === "msg") (S.clients ? Promise.resolve() : loadClients()).then(function () { msgForm(null); }).catch(fail);
+      else if (k === "site") siteForm();
+      else if (k === "open") sb.from("hk_projects").select("id,title,ref").order("created_at", { ascending: false }).limit(200).then(function (r) {
+        unwrap(r);
+        openForm({ title: "Open a project", saveLabel: "Open", fields: [{ name: "pid", label: "Project", type: "select", full: true, options: r.data.map(function (p) { return [p.id, p.title + " (" + p.ref + ")"]; }) }],
+          onSave: function (v) { if (!v.pid) throw new Error("Create a project first"); S.proj = v.pid; S.tab = "projects"; drawTabs(); projectDetail(); } });
+      }).catch(fail);
+      else if (k === "reset") openForm({ title: "Send a password reset", saveLabel: "Send link", fields: [{ name: "email", label: "Their email", type: "email", required: true, full: true, hint: "They get an email with a link that opens the client page and lets them choose a new password." }],
+        onSave: function (v) {
+          return sb.auth.resetPasswordForEmail(v.email, { redirectTo: location.origin + location.pathname.replace(/admin\.html$/, "client.html") }).then(unwrap).then(function () { return logAct(null, "Password reset sent", v.email); }).then(function () { toast("Reset link sent"); });
+        } });
+    };
+  }
+
+  function paneData() {
+    S.proj = null;
+    var sets = [["requests", "hk_requests", "Requests"], ["projects", "hk_projects", "Projects"], ["payments", "hk_payments", "Payments"], ["expenses", "hk_expenses", "Expenses"], ["assignments", "hk_assignments", "Engaged craftsmen"],
+      ["craftsmen", "hk_craftsmen", "Craftsmen (public details only)"], ["snags", "hk_snags", "Snags"], ["inspections", "hk_inspections", "Inspections"], ["activity", "hk_activity", "Activity log"], ["site-reports", "hk_site_reports", "Site reports"]];
+    $("#pane").innerHTML = '<p class="hint" style="margin-bottom:1rem">Download a copy of your data for safekeeping or your accountant. Files open in Excel. Keep them private, they contain client details.</p><div class="tiles">' +
+      sets.map(function (s) { return '<button class="tile" data-t="' + s[1] + '" data-n="' + s[0] + '"><b>' + s[2] + "</b><span>Download as CSV</span></button>"; }).join("") +
+      '<button class="tile" data-all="1"><b>Everything</b><span>One backup file with all the tables above (JSON)</span></button></div>';
+    var grab = function (t) { return sb.from(t).select("*").limit(10000).then(unwrap).then(function (r) { return r.data; }); };
+    $("#pane").onclick = function (e) {
+      var b = e.target.closest(".tile"); if (!b) return;
+      if (b.dataset.all) {
+        Promise.all(sets.map(function (s) { return grab(s[1]); })).then(function (all) {
+          var out = { exported_at: new Date().toISOString() }; sets.forEach(function (s, i) { out[s[0]] = all[i]; });
+          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" })); a.download = "sli-homekey-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); a.remove();
+          logAct(null, "Full data export"); toast("Backup downloaded");
+        }).catch(fail);
+      } else grab(b.dataset.t).then(function (rows) {
+        if (!rows.length) return toast("Nothing to export yet");
+        var cols = Object.keys(rows[0]);
+        exportCsv("sli-homekey-" + b.dataset.n + "-" + new Date().toISOString().slice(0, 10) + ".csv", [cols].concat(rows.map(function (r) { return cols.map(function (c) { var x = r[c]; return x && typeof x === "object" ? JSON.stringify(x) : x; }); })));
+        logAct(null, "Data export", b.dataset.n);
+      }).catch(fail);
+    };
+  }
+
+  /* ----- security: authenticator app, enforce in database, other devices, activity ----- */
+  function paneSecurity() {
+    S.proj = null;
+    $("#pane").innerHTML = '<p class="empty">Loading…</p>';
+    Promise.all([sb.auth.mfa.listFactors(), sb.auth.mfa.getAuthenticatorAssuranceLevel(), sb.from("hk_admins").select("require_mfa").eq("user_id", S.user.id).maybeSingle(),
+      sb.from("hk_activity").select("actor,action,detail,created_at").order("created_at", { ascending: false }).limit(15)]).then(function (r) {
+      var fs = ((r[0].data && r[0].data.totp) || []).filter(function (f) { return f.status === "verified"; });
+      var aal = r[1].data && r[1].data.currentLevel, enforced = !!(r[2].data && r[2].data.require_mfa);
+      $("#pane").innerHTML =
+        '<div class="req"><h4><span>Two step sign in</span><span class="tag ' + (fs.length ? "on" : "off") + '">' + (fs.length ? "On" : "Off") + "</span></h4>" +
+        '<p class="hint" style="margin-bottom:1rem">Use an authenticator app (Google Authenticator, Microsoft Authenticator or Authy). After your password you type a 6 digit code, so a stolen password alone cannot open this admin.</p>' +
+        (fs.length ? '<div class="acts"><button class="btn btn-ghost btn-sm" id="mfaRm">Remove authenticator</button></div>' : '<button class="btn btn-gold btn-sm" id="mfaOn">Set up authenticator</button>') + '<div id="mfaBox"></div></div>' +
+        '<div class="req"><h4><span>Enforce in the database</span><span class="tag ' + (enforced ? "on" : "mid") + '">' + (enforced ? "Enforced" : "Not enforced") + "</span></h4>" +
+        '<p class="hint" style="margin-bottom:1rem">When enforced, the database refuses admin actions unless you signed in with your authenticator code, even if someone has a copy of the site code.' + (fs.length ? "" : " Set up the authenticator first.") + '</p>' +
+        '<button class="btn ' + (enforced ? "btn-ghost" : "btn-gold") + ' btn-sm" id="enf"' + (!fs.length || (!enforced && aal !== "aal2") ? " disabled" : "") + ">" + (enforced ? "Turn off enforcement" : "Turn on enforcement") + "</button>" + (fs.length && !enforced && aal !== "aal2" ? '<p class="hint">Sign out and sign in again with your code, then come back here.</p>' : "") + "</div>" +
+        '<div class="req"><h4><span>Devices</span></h4><p class="hint" style="margin-bottom:1rem">Signed in on a phone or computer you no longer use? Sign everything else out. This device stays signed in. This admin also signs you out after 20 minutes of no activity.</p><button class="btn btn-ghost btn-sm" id="others">Sign out other devices</button></div>' +
+        '<div class="req"><h4><span>Recent activity</span></h4><div class="rows">' + (r[3].data || []).map(function (a) { return '<div class="row"><div class="grow"><b>' + esc(a.action) + "</b><small>" + esc(a.actor) + (a.detail ? " · " + esc(a.detail) : "") + " · " + new Date(a.created_at).toLocaleString() + "</small></div></div>"; }).join("") + "</div></div>";
+      if ($("#others")) $("#others").onclick = function () { sb.auth.signOut({ scope: "others" }).then(unwrap).then(function () { return logAct(null, "Signed out other devices"); }).then(function () { toast("Other devices signed out"); }).catch(fail); };
+      if ($("#mfaOn")) $("#mfaOn").onclick = function () {
+        sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Admin " + new Date().toISOString().slice(0, 10) }).then(unwrap).then(function (e) {
+          var d = e.data;
+          $("#mfaBox").innerHTML = '<p class="hint" style="margin:1rem 0 .6rem">1. Scan this code with your authenticator app. 2. Type the 6 digit number it shows.</p><img alt="Authenticator QR code" src="' + esc(d.totp.qr_code) + '" style="width:180px;height:180px;background:#fff;padding:8px"><p class="hint">Cannot scan? Type this key: <b>' + esc(d.totp.secret) + '</b></p>' +
+            '<div class="field" style="max-width:220px"><label for="mfaCode">6 digit code</label><input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div><button class="btn btn-gold btn-sm" id="mfaVerify">Confirm</button>';
+          $("#mfaVerify").onclick = function () {
+            sb.auth.mfa.challengeAndVerify({ factorId: d.id, code: $("#mfaCode").value.trim() }).then(unwrap).then(function () { return logAct(null, "Two step sign in enabled"); }).then(function () { toast("Two step sign in is on"); paneSecurity(); }).catch(fail);
+          };
+        }).catch(fail);
+      };
+      if ($("#mfaRm")) $("#mfaRm").onclick = function () {
+        if (enforced) return toast("Turn off enforcement first", true);
+        if (!confirm("Remove your authenticator? Your admin will be protected by the password only.")) return;
+        sb.auth.mfa.unenroll({ factorId: fs[0].id }).then(unwrap).then(function () { return logAct(null, "Two step sign in removed"); }).then(function () { toast("Removed"); paneSecurity(); }).catch(fail);
+      };
+      if ($("#enf")) $("#enf").onclick = function () {
+        sb.rpc("hk_set_mfa_required", { p_on: !enforced }).then(unwrap).then(function () { return logAct(null, enforced ? "Database enforcement off" : "Database enforcement on"); }).then(function () { toast(enforced ? "Enforcement off" : "Enforcement on"); paneSecurity(); }).catch(fail);
+      };
+    }).catch(fail);
+  }
+
+  /* the code screen shown after the password when two step sign in is on */
+  function viewMfa() {
+    sb.auth.mfa.listFactors().then(function (r) {
+      var f = r.data && r.data.totp && r.data.totp.filter(function (x) { return x.status === "verified"; })[0];
+      if (!f) return viewApp();
+      $("#app").innerHTML = '<div class="login"><img src="assets/brand.png" alt=""><h2>Enter your code</h2><p style="color:var(--muted);font-size:.9rem;margin-bottom:1rem">Open your authenticator app and type the 6 digit code for SLI HomeKey.</p>' +
+        '<form id="mf"><div class="field"><label for="mc">6 digit code</label><input id="mc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required autofocus></div><button class="btn btn-gold" id="mb" type="submit">Verify</button>' +
+        '<button class="btn btn-ghost btn-sm" id="mo" type="button">Use a different account</button></form><div id="mm" class="msg err" hidden></div></div>';
+      $("#mo").onclick = function () { sb.auth.signOut().then(function () { viewLogin(); }); };
+      $("#mf").addEventListener("submit", function (e) {
+        e.preventDefault(); $("#mb").disabled = true;
+        sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: $("#mc").value.trim() }).then(function (x) {
+          $("#mb").disabled = false;
+          if (x.error) { var m = $("#mm"); m.hidden = false; m.textContent = "That code is not right or has expired. Try the new code."; return; }
+          boot();
+        });
+      });
+    });
+  }
+
+  /* sign out after 20 minutes without activity */
+  var IDLE_MS = 20 * 60 * 1000, idleT = null, idleW = null, idleOn = false;
+  function idleReset() {
+    clearTimeout(idleT); clearTimeout(idleW);
+    idleW = setTimeout(function () { toast("You will be signed out in 2 minutes unless you keep working", true); }, IDLE_MS - 120000);
+    idleT = setTimeout(function () { sb.auth.signOut().then(function () { idleOn = false; viewLogin("You were signed out after 20 minutes without activity."); }); }, IDLE_MS);
+  }
+  function idleStart() {
+    if (idleOn) return; idleOn = true;
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (ev) { addEventListener(ev, idleReset, { passive: true }); });
+    idleReset();
   }
 
   sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") viewNewPassword(); });

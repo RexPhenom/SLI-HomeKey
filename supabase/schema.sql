@@ -224,3 +224,9 @@ grant execute on function public.hk_craft_counts() to authenticated;
 -- hk_assignments.rating, restrictive owner-only policies on payments, settings and
 -- client control tables, RPCs hk_admin_team, hk_admin_add_staff, hk_admin_remove_staff.
 -- hk_banners gained eyebrow, subtitle, image_url, theme, effect. Floating banners now join the home banner stage loop.
+
+-- Security and manual tools (Dec 2026), applied through execute_sql:
+--   hk_admins.require_mfa boolean; hk_is_admin() and hk_is_owner() require an aal2 session when it is true;
+--   hk_set_mfa_required(boolean) lets an admin turn enforcement on after verifying an authenticator code;
+--   hk_requests.source text; hk_requests_guard() before insert trigger (length limits, 5 per contact per hour, 200 per hour overall; admins bypass);
+--   policy hk_requests_admin_insert; policy hk_settings_site_read (anon and authenticated read keys like 'site_%').
