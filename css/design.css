@@ -219,3 +219,11 @@ section{padding:5.5rem 0}
 .sky-night::before{background:linear-gradient(180deg,rgba(10,20,70,.3),rgba(0,0,0,.35))}
 .sky-overcast::before{background:linear-gradient(180deg,rgba(180,190,200,.15),rgba(0,0,0,.22))}
 @media (max-width:700px){.lay-split{flex-direction:row-reverse}.lay-center .hs-txt{max-width:100%}.lay-center .hs-art{opacity:.28}}
+
+/* client portal greeting banner */
+.greet{position:relative;height:clamp(150px,22vw,210px);margin:6px 0 18px;overflow:hidden;border-radius:var(--r);box-shadow:6px 6px 0 rgba(245,197,66,.18);border:1px solid rgba(255,255,255,.12)}
+.greet svg{position:absolute;inset:0;width:100%;height:100%}
+.greet-txt{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 12px;background:linear-gradient(0deg,rgba(5,9,20,.82),rgba(5,9,20,0));color:#fff}
+.greet-tag{display:inline-block;background:var(--brass);color:#050914;font-weight:800;font-size:.72rem;letter-spacing:.06em;padding:2px 8px;margin-bottom:4px}
+.greet-txt p{margin:0;font-size:.92rem;max-width:34rem;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+@media (max-width:700px){.greet{height:170px}.greet-txt{padding:24px 12px 8px}.greet-txt p{font-size:.8rem}}
