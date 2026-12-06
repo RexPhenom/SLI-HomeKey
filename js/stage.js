@@ -12,7 +12,27 @@
 
   /* ---------- little illustrated people and scenes ---------- */
   const arm = (x, y, len, col, extra, an) => `<g data-an="${an || "swing"}" data-o="t"><rect x="${x}" y="${y}" width="7" height="${len}" rx="3.5" fill="${col}"/>${extra || ""}</g>`;
-  const person = (x, y, shirt, skin, armSvg, flip) => `<g filter="url(#ph)" transform="translate(${x},${y}) scale(${flip ? -1 : 1},1)"><rect x="-9" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="2" y="-26" width="7" height="26" rx="3" fill="#1d2b4a"/><rect x="-12" y="-52" width="24" height="30" rx="8" fill="${shirt}"/><circle cx="0" cy="-60" r="9" fill="${skin}"/><path d="M-11 -62a11 11 0 0 1 22 0z" fill="#f5c542"/><rect x="-13" y="-63" width="26" height="4" rx="2" fill="#e0a800"/>${armSvg || ""}</g>`;
+  /* realistic site worker: jointed limbs that bend at shoulder, elbow and hip, boots, hi vis vest, helmet, soft shadow.
+     The scene passes the old arm markup; its animation name decides which tool the worker uses. */
+  const TOOL = {
+    hammer: '<rect x="-.8" y="6" width="1.6" height="9" fill="#8a5a2b"/><rect x="-3" y="13" width="6" height="3.6" rx=".6" fill="#6f7782"/>',
+    roller: '<rect x="-.7" y="6" width="1.4" height="7" fill="#777"/><rect x="-5" y="12.5" width="10" height="3.6" rx="1.6" fill="#3d8fd9"/>',
+    shovel: '<rect x="-.7" y="2" width="1.4" height="20" fill="#8a5a2b"/><path d="M-3.4 21 L3.4 21 L2.4 29 L-2.4 29Z" fill="#9aa6bf"/>',
+    block: '<rect x="-5" y="6" width="10" height="6" fill="#b9805a"/><path d="M-5 9H5" stroke="#9b6644" stroke-width=".6"/>'
+  };
+  const POSE = { none: [4, 2, 0, 0, 0, ""], hammer: [-75, -30, -5, 0, 800, "hammer"], roller: [-100, -5, -70, 8, 1200, "roller"], shovel: [-45, -25, -20, -45, 1400, "shovel"], wave: [-150, -10, -122, 18, 520, ""], carry: [-58, -42, 0, 0, 0, "block"] };
+  const KIND = { hammer: "hammer", roll: "roller", swing: "shovel", wave: "wave", bob: "carry" };
+  const limb = (x, c, sk, kind) => {
+    const p = POSE[kind] || POSE.none, ua = p[4] && p[0] !== p[2] ? ` data-sw="${p[0]},${p[2]},${p[4]}"` : "", fa = p[4] && p[1] !== p[3] ? ` data-sw="${p[1]},${p[3]},${p[4]}"` : "";
+    return `<g transform="translate(${x},-29)"><g transform="rotate(${p[0]})"${ua}><rect x="-1.7" y="-.5" width="3.4" height="8.6" rx="1.5" fill="${c}"/><g transform="translate(0,8)"><g transform="rotate(${p[1]})"${fa}><rect x="-1.4" y="0" width="2.8" height="7.6" rx="1.2" fill="${sk}"/><circle cx="0" cy="8" r="1.7" fill="${sk}"/>${TOOL[p[5]] || ""}</g></g></g></g>`;
+  };
+  const person = (x, y, shirt, skin, armSvg, flip) => {
+    const m = /data-an="(\w+)"/.exec(armSvg || ""), kind = (m && KIND[m[1]]) || "none", st = kind === "none" || kind === "carry" || kind === "wave";
+    const leg = (lx, ph) => `<g transform="translate(${lx},-17)"><g transform="rotate(${ph ? 3 : -3})"><path d="M-2.2 0 L2.2 0 L1.7 8 L1.5 14.6 L-1.5 14.6 L-1.8 8Z" fill="#3b4a5e"/><rect x="-2.2" y="14.2" width="5" height="2.8" rx="1.1" fill="#2a2220"/></g></g>`;
+    return `<g transform="translate(${x},${y}) scale(${flip ? -1.3 : 1.3},1.3)"><ellipse cx="0" cy=".4" rx="8" ry="1.8" fill="#000" opacity=".32"/>${leg(-1.6, 1)}${limb(-.6, shirt, skin, kind === "carry" ? "carry" : "none")}` +
+      `<path d="M-5.6 -30 Q0 -32 5.6 -30 L4.7 -17 L-4.7 -17Z" fill="${shirt}"/><path d="M-5.2 -30 L-2.2 -30 L-1.6 -17 L-4.7 -17Z" fill="#ff7a1a" opacity=".92"/><path d="M5.2 -30 L2.2 -30 L1.6 -17 L4.7 -17Z" fill="#ff7a1a" opacity=".92"/><rect x="-4.8" y="-22.6" width="9.6" height="1.5" fill="#e4e8ec" opacity=".9"/><rect x="-4.8" y="-26.4" width="9.6" height="1.2" fill="#e4e8ec" opacity=".7"/><rect x="-4.7" y="-18.2" width="9.4" height="1.4" fill="#2a2220"/>` +
+      `${leg(1.8, 0)}<rect x="-1.4" y="-33" width="2.8" height="3.4" fill="${skin}"/><ellipse cx=".5" cy="-36" rx="3.6" ry="4.2" fill="${skin}"/><ellipse cx="-.4" cy="-35.4" rx="1" ry="1.5" fill="#000" opacity=".16"/><circle cx="3.3" cy="-36" r=".42" fill="#1c1410"/><path d="M-3.9 -37 Q.4 -45 4.6 -37Z" fill="#f2c230"/><rect x="-4.5" y="-37.6" width="10.4" height="1.7" rx=".7" fill="#f2c230"/><path d="M-3.6 -38.4 Q.4 -43.4 3 -40" stroke="#fff" stroke-opacity=".45" fill="none" stroke-width=".8"/>${limb(1.4, shirt, skin, kind)}</g>`;
+  };
   const sky = (a, b, id, fixed) => { const c1 = fixed ? a : SKYP.a, c2 = fixed ? b : SKYP.b; return `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="200" fill="url(#sk${id})"/>` + (!fixed && SKYP.night ? `<g fill="#fff" opacity=".8"><circle cx="30" cy="24" r="1.2"/><circle cx="76" cy="46" r=".9"/><circle cx="120" cy="16" r="1.3"/><circle cx="188" cy="40" r=".9"/><circle cx="226" cy="14" r="1.1"/><circle cx="280" cy="52" r="1"/><circle cx="150" cy="58" r=".8"/></g>` : ""); };
   const sun = () => SKYP.night ? `<circle data-an="twinkle" data-o="c" cx="248" cy="38" r="14" fill="#eef3ff"/><circle cx="254" cy="34" r="12" fill="${SKYP.b}" opacity=".0"/>` : `<circle cx="250" cy="38" r="34" fill="${SKYP.sun}" opacity=".28"/><circle data-an="twinkle" data-o="c" cx="250" cy="38" r="18" fill="${SKYP.sun}"/>`;
   const ground = (c) => `<rect y="172" width="300" height="28" fill="${c || "#7a5a3a"}"/>`;
@@ -50,8 +70,8 @@
     { scene: "wall", theme: "navy", effect: "shine", eyebrow: "Step 2: Walls rise", title: "Block by block, with real hands on site", subtitle: "Masons and helpers build every wall under our supervision.", cta: "See how it works", link: "how-it-works.html" },
     { scene: "roof", theme: "wine", effect: "float", eyebrow: "Step 3: Roof on", title: "A crew on the roof, a helper at every ladder", subtitle: "Carpenters and roofers cover your home before the rains.", cta: "Meet the crafts", link: "craft.html" },
     { scene: "finish", theme: "royal", effect: "sparkle", eyebrow: "Step 4: Finishing", title: "Painters and fitters make it a home", subtitle: "Every finish is checked before you are asked to pay for the next stage.", cta: "Choose a building", link: "building-types.html" },
-    { scene: "abroad", theme: "navy", effect: "tilt", eyebrow: "Always connected", title: "Watch your build from any country", subtitle: "Photos and updates reach your phone after every site visit.", cta: "Start my build", link: "#request" },
-    { scene: "key", theme: "gold", effect: "pulse", eyebrow: "The big day", title: "You collect the key", subtitle: "Handover happens only after every snag is cleared.", cta: "Start my build", link: "#request" },
+    { scene: "abroad", theme: "navy", effect: "tilt", eyebrow: "Always connected", title: "Watch your build from any country", subtitle: "Photos and updates reach your phone after every site visit.", cta: "Open client portal", link: "client.html" },
+    { scene: "key", theme: "gold", effect: "pulse", eyebrow: "The big day", title: "You collect the key", subtitle: "Handover happens only after every snag is cleared.", cta: "See how it works", link: "how-it-works.html" },
     { scene: "dig", theme: "emerald", effect: "float", eyebrow: "Honest start", title: "A clear estimate before a single block is laid", subtitle: "Choose your building type and see a realistic range first.", cta: "Estimate my build", link: "#estimate" },
     { scene: "wall", theme: "royal", effect: "zoom", eyebrow: "Quality control", title: "Every course of blocks is checked and photographed", subtitle: "Level, line and plumb are verified before the next stage starts.", cta: "See how it works", link: "how-it-works.html" },
     { scene: "roof", theme: "navy", effect: "shine", eyebrow: "Skilled crafts", title: "Carpenters, welders, tilers and painters in one team", subtitle: "Every craft you need, vetted and supervised.", cta: "Meet the crafts", link: "craft.html" },
@@ -60,10 +80,10 @@
     { scene: "key", theme: "royal", effect: "float", eyebrow: "Turnkey", title: "Furniture, fence and finishing included if you want them", subtitle: "Come home to a house that is ready to live in.", cta: "Start my build", link: "#request" },
     { scene: "abroad", theme: "navy", effect: "float", eyebrow: "Build from abroad", title: "Watch your house rise from wherever you live", subtitle: "Photos and videos of every stage reach you in your client portal.", cta: "Open client portal", link: "client.html" },
     { scene: "dig", theme: "wine", effect: "pulse", eyebrow: "Foundation first", title: "A strong foundation is dug, poured and inspected", subtitle: "We check depth, width and concrete before anything is built on top.", cta: "See how it works", link: "how-it-works.html" },
-    { scene: "wall", theme: "sunset", effect: "tilt", eyebrow: "Real progress", title: "Block by block, with photos at every course", subtitle: "You see what your money is building, not just a promise.", cta: "Start my build", link: "#request" },
+    { scene: "wall", theme: "sunset", effect: "tilt", eyebrow: "Real progress", title: "Block by block, with photos at every course", subtitle: "You see what your money is building, not just a promise.", cta: "Open client portal", link: "client.html" },
     { scene: "roof", theme: "emerald", effect: "shine", eyebrow: "Roofed and covered", title: "Roofing done right protects your home for decades", subtitle: "Trusses, sheets and fascia fitted and checked by experienced roofers.", cta: "Meet the crafts", link: "craft.html" },
     { scene: "finish", theme: "gold", effect: "sparkle", eyebrow: "Finishing touches", title: "Tiles, paint, doors and fittings done neatly", subtitle: "Every room is snagged before we hand it over to you.", cta: "Choose a building", link: "building-types.html" },
-    { scene: "abroad", theme: "royal", effect: "slide", eyebrow: "Stay in touch", title: "Questions? Message us on WhatsApp any time", subtitle: "A real person from the SLI HomeKey team answers you.", cta: "Start my build", link: "#request" },
+    { scene: "abroad", theme: "royal", effect: "slide", eyebrow: "Stay in touch", title: "Questions? Message us on WhatsApp any time", subtitle: "A real person from the SLI HomeKey team answers you.", cta: "Chat with us", link: "#siteContact" },
     { scene: "key", theme: "emerald", effect: "zoom", eyebrow: "Trusted crafts", title: "Every craftsman is vetted before joining a site", subtitle: "Skill, reliability and references are checked first.", cta: "Meet the crafts", link: "craft.html" },
     { scene: "dig", theme: "royal", effect: "float", eyebrow: "Plan your budget", title: "Packages sized for a room, a bungalow or a duplex", subtitle: "Compare what each package includes and request the one you like.", cta: "View packages", link: "packages.html" },
     { scene: "wall", theme: "gold", effect: "pulse", eyebrow: "On schedule", title: "A clear timeline from first block to final coat", subtitle: "Every stage has a start date, a target date and a status.", cta: "See how it works", link: "how-it-works.html" },
@@ -150,6 +170,7 @@
     }).join("");
     dots.innerHTML = rows.map((_, i) => `<button type="button" aria-label="Banner ${i + 1}" data-i="${i}"></button>`).join("");
     box.hidden = false;
+    $$("[data-sw]", stage).forEach((el) => { const q = el.dataset.sw.split(","); keep(A(el, [{ transform: `rotate(${q[0]}deg)` }, { transform: `rotate(${q[1]}deg)` }], { duration: Number(q[2]), iterations: Infinity, direction: "alternate", easing: "ease-in-out" })); });
     $$("[data-an]", stage).forEach((el) => {
       const t = el.dataset.an; el.style.transformBox = "fill-box"; el.style.transformOrigin = ORIGIN[el.dataset.o || "c"];
       if (LOOPS[t]) keep(A(el, LOOPS[t][0], Object.assign({ iterations: Infinity, direction: t === "hammer" ? "normal" : "alternate" }, LOOPS[t][1])));
