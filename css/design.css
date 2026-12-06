@@ -135,8 +135,7 @@ footer::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;bac
 @media (max-width:1180px){
   .rise{right:3px;width:60px;opacity:.95}
   .rise-cap{width:56px;margin-top:3px;padding:2px 0;font-size:.55rem}
-  .rise-cap small,.rise-cap span{display:none}
-  .rise-cap::after{content:attr(data-n) "/7";color:var(--brass);font-weight:700}
+  .rise-cap{display:none}
 }
 /* drawing sheet labels */
 section>.wrap[data-sheet]{position:relative}
