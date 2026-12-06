@@ -51,4 +51,14 @@
     box.querySelector(".greet-tag").textContent = m.tag; box.querySelector("p").textContent = m.line;
     ph.parentNode.insertBefore(box, ph.nextSibling); play(box); return k;
   };
+  /* real figures from the client's own account, drawn as a strip on the banner */
+  window.hkGreetStats = function (items, line) {
+    var box = document.getElementById("greetBanner"); if (!box) return;
+    var old = box.querySelector(".greet-stats"); if (old) old.remove();
+    if (line) box.querySelector("p").textContent = line;
+    if (!items || !items.length) return;
+    var row = document.createElement("div"); row.className = "greet-stats";
+    items.forEach(function (it) { var d = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"); b.textContent = it[0]; sp.textContent = it[1]; d.appendChild(b); d.appendChild(sp); row.appendChild(d); });
+    box.querySelector(".greet-txt").appendChild(row);
+  };
 })();

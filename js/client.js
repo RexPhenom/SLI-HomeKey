@@ -121,6 +121,34 @@
     clear(app).append(h("div", { class: "auth-card" }, f, box));
   }
 
+  /* real figures for the greeting banner, from this client's own records only */
+  async function liveStats() {
+    try {
+      const [pr, sr, pay, rq, rep] = await Promise.all([
+        sb.from("hk_projects").select("id,ref,contract_value,status").eq("client_id", user.id).neq("status", "cancelled"),
+        sb.from("hk_project_stages").select("project_id,status"),
+        sb.from("hk_payments").select("project_id,amount").eq("direction", "in"),
+        sb.from("hk_requests").select("id,status,created_at").eq("user_id", user.id),
+        sb.from("hk_site_reports").select("project_id,created_at").order("created_at", { ascending: false }).limit(1)
+      ]);
+      const P = pr.data || [], ids = P.map((x) => x.id), items = [];
+      let line = "";
+      if (P.length) {
+        const st = (sr.data || []).filter((x) => ids.indexOf(x.project_id) > -1), done = st.filter((x) => x.status === "done").length;
+        const paid = (pay.data || []).filter((x) => ids.indexOf(x.project_id) > -1).reduce((t, x) => t + Number(x.amount || 0), 0), total = P.reduce((t, x) => t + Number(x.contract_value || 0), 0);
+        items.push([String(P.length), P.length === 1 ? "Active build" : "Active builds"]);
+        if (st.length) items.push([done + " of " + st.length, "Stages done"]);
+        if (total) { items.push([Math.round(100 * paid / total) + "%", "Paid"]); items.push([naira(Math.max(0, total - paid)), "Balance"]); }
+        const last = (rep.data || [])[0];
+        if (last) { const d = Math.floor((Date.now() - new Date(last.created_at).getTime()) / 86400000); items.push([d <= 0 ? "Today" : d + (d === 1 ? " day ago" : " days ago"), "Last site report"]); line = "Real figures from your own build records."; }
+      } else {
+        const R = rq.data || [];
+        if (R.length) { items.push([String(R.length), R.length === 1 ? "Request sent" : "Requests sent"]); items.push([String(R.filter((x) => x.status === "new").length), "Awaiting review"]); line = "Real figures from your own requests."; }
+      }
+      if (window.hkGreetStats) window.hkGreetStats(items, line);
+    } catch (e) { /* the banner still shows without figures */ }
+  }
+
   /* ---------- dashboard ---------- */
   async function viewDash(tab, flash) {
     $("#signOut").hidden = false;
@@ -129,7 +157,7 @@
     let who = String(meta.full_name || "").trim().split(/\s+/)[0];
     if (!who) who = String(user.email || "").split("@")[0].replace(/[0-9]+/g, " ").replace(/[._-]+/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase());
     setHead(part + (who ? ", " + who : ""), "Choose what you want built, or follow the requests you have already sent.");
-    if (window.hkGreet) window.hkGreet(hr);
+    if (window.hkGreet) { window.hkGreet(hr); liveStats(); }
     tab = tab || "new";
     try { await loadCatalog(); } catch (e) { return clear(app).append(h("div", { class: "empty", text: "Could not load the catalog. Please refresh." })); }
     const head = h("div", { class: "dash-head" },
