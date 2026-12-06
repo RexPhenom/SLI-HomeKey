@@ -130,7 +130,7 @@ footer::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;bac
 .rise.d3 .scaf,.rise.d4 .scaf,.rise.d5 .scaf{opacity:.9}
 .rise.d7 .keybadge{animation:keyglow 3.2s ease-in-out infinite}
 @keyframes keyglow{0%,100%{filter:drop-shadow(0 0 1px rgba(245,197,66,.6))}50%{filter:drop-shadow(0 0 5px rgba(245,197,66,.95))}}
-.rise-cap{margin-top:6px;text-align:center;font-size:.62rem;line-height:1.25;color:#9fb6e8;background:rgba(5,9,20,.82);padding:3px 4px;border:1px solid var(--rule);width:100px}
+.rise-cap{display:none;margin-top:6px;text-align:center;font-size:.62rem;line-height:1.25;color:#9fb6e8;background:rgba(5,9,20,.82);padding:3px 4px;border:1px solid var(--rule);width:100px}
 .rise-cap b{color:var(--brass)}.rise-cap span{display:block;color:var(--chalk);font-weight:600}
 @media (max-width:1180px){
   .rise{right:3px;width:60px;opacity:.95}
