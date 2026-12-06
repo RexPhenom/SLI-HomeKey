@@ -123,10 +123,15 @@
     const design = shuffle(DECK, rng(cyc * 104729 + 17))[idx];
     const R = rng(slot * 7919 + 13), feat = FEATURES[Math.floor(R() * FEATURES.length)];
     SKYP = design.sky;
-    const pool = shuffle(POOL, R);
-    return pool.slice(0, Math.min(SET_SIZE, pool.length)).map((r) => Object.assign({}, r, {
-      effect: r.fixed ? r.effect : EFFECTS[Math.floor(R() * EFFECTS.length)],
-      entry: ENTRIES[Math.floor(R() * ENTRIES.length)],
+    /* no repeats inside a set: every banner gets its own scene, its own effect and its own entrance */
+    const seen = {}, pool = [], rest = [];
+    shuffle(POOL, R).forEach((r) => { const k = r.scene || ("img" + pool.length + rest.length); if (!seen[k]) { seen[k] = 1; pool.push(r); } else rest.push(r); });
+    const picked = pool.concat(rest).slice(0, Math.min(SET_SIZE, POOL.length));
+    const taken = picked.filter((r) => r.fixed).map((r) => r.effect), fx = shuffle(EFFECTS.filter((e) => taken.indexOf(e) < 0), R), en = shuffle(ENTRIES, R);
+    let fi = 0;
+    return picked.map((r, i) => Object.assign({}, r, {
+      effect: r.fixed ? r.effect : fx[fi++ % fx.length],
+      entry: en[i % en.length],
       theme: r.scene ? design.theme : r.theme,
       layout: design.layout, sky: design.sky.n, feat
     }));
