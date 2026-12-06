@@ -126,7 +126,7 @@
     $("#signOut").hidden = false;
     const meta = user.user_metadata || {};
     const hr = new Date().getHours(), part = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : hr < 21 ? "Good evening" : "Good night";
-    let who = String(meta.full_name || "").trim().replace(/\s+/g, " ");
+    let who = String(meta.full_name || "").trim().split(/\s+/)[0];
     if (!who) who = String(user.email || "").split("@")[0].replace(/[0-9]+/g, " ").replace(/[._-]+/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase());
     setHead(part + (who ? ", " + who : ""), "Choose what you want built, or follow the requests you have already sent.");
     tab = tab || "new";
