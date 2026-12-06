@@ -44,9 +44,9 @@
     '</svg>';
   var rail = document.createElement("aside");
   rail.className = "rise"; rail.setAttribute("aria-hidden", "true");
-  rail.innerHTML = HOUSE + '<div class="rise-cap"><small>Stage <b id="riseN">1</b> of 7</small><span id="riseName">' + STAGES[0] + "</span></div>";
+  rail.innerHTML = HOUSE;
   document.body.appendChild(rail);
-  var n = rail.querySelector("#riseN"), nm = rail.querySelector("#riseName"), cap = rail.querySelector(".rise-cap");
+  
   var tick = false;
   function update() {
     tick = false;
@@ -54,7 +54,7 @@
     var done = Math.min(STAGES.length, Math.floor(p * STAGES.length + 0.0001) + (p > 0.003 ? 1 : 0));
     var cls = "rise"; for (var i = 1; i <= done; i++) cls += " d" + i;
     if (rail.className !== cls) rail.className = cls;
-    var cur = Math.max(1, Math.min(7, done)); n.textContent = cur; nm.textContent = STAGES[cur - 1]; cap.setAttribute("data-n", cur);
+    var cur = Math.max(1, Math.min(7, done));
   }
   addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
   addEventListener("resize", update); update();
