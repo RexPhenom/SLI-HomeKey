@@ -234,3 +234,7 @@ h3,.hs-txt h3,.step h3,.bcard .bb h3,.pkg h3,.tile b,.plan-tag b,.req-contact b,
 .tile b,.req-contact b{font-weight:800;font-size:1rem}
 .marquee-track span{font-weight:700;font-size:.95rem}
 .step .n,.req-next b,.est-price b,.hero-stats b,.craft .num{font-family:var(--font);font-weight:800}
+
+/* the strip always scrolls: faster, never paused by a tap or hover */
+.marquee-track{animation:scroll 28s linear infinite!important;animation-play-state:running!important;will-change:transform}
+.marquee:hover .marquee-track{animation-play-state:running!important}
