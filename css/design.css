@@ -225,3 +225,12 @@ section{padding:5.5rem 0}
 .greet-txt{padding:8px 12px 10px;border-top:3px solid var(--brass);color:#fff}
 .greet-tag{display:inline-block;background:var(--brass);color:#050914;font-weight:800;font-size:.72rem;letter-spacing:.06em;padding:2px 8px;margin-bottom:4px}
 .greet-txt p{margin:0;font-size:.88rem}
+
+/* plainer type: the condensed display face stays on the hero and section titles only; everything people read in detail uses the clean body face */
+h3,.hs-txt h3,.step h3,.bcard .bb h3,.pkg h3,.tile b,.plan-tag b,.req-contact b,.marquee-track span,.craft h3,.greet-txt p{font-family:var(--font);text-transform:none;letter-spacing:0}
+.hs-txt h3{font-weight:800;line-height:1.12;font-size:clamp(1.25rem,3.2vw,2.2rem)}
+.step h3,.bcard .bb h3,.pkg h3{font-weight:800;line-height:1.2}
+.step h3{font-size:1.15rem}.bcard .bb h3{font-size:1.25rem}.pkg h3{font-size:1.45rem}
+.tile b,.req-contact b{font-weight:800;font-size:1rem}
+.marquee-track span{font-weight:700;font-size:.95rem}
+.step .n,.req-next b,.est-price b,.hero-stats b,.craft .num{font-family:var(--font);font-weight:800}
