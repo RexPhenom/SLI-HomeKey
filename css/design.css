@@ -238,3 +238,7 @@ h3,.hs-txt h3,.step h3,.bcard .bb h3,.pkg h3,.tile b,.plan-tag b,.req-contact b,
 /* the strip always scrolls: faster, never paused by a tap or hover */
 .marquee-track{animation:scroll 28s linear infinite!important;animation-play-state:running!important;will-change:transform}
 .marquee:hover .marquee-track{animation-play-state:running!important}
+
+/* the hazard tape under the header slides like tape on a real site */
+@keyframes tape{to{background-position:28.2843px 0}}
+.site-header::after{background-size:28.2843px 28.2843px;background-repeat:repeat-x;animation:tape 1.6s linear infinite!important;height:6px}
