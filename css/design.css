@@ -242,3 +242,8 @@ h3,.hs-txt h3,.step h3,.bcard .bb h3,.pkg h3,.tile b,.plan-tag b,.req-contact b,
 /* the hazard tape under the header slides like tape on a real site */
 @keyframes tape{to{background-position:28.2843px 0}}
 .site-header::after{background-size:28.2843px 28.2843px;background-repeat:repeat-x;animation:tape 1.6s linear infinite!important;height:6px}
+
+/* hazard strips run to the left forever */
+@keyframes tape{to{background-position:-28.2843px 0}}
+@keyframes tape2{to{background-position:-33.9411px 0}}
+.ft-ribbon::after{background-size:33.9411px 33.9411px;background-repeat:repeat-x;animation:tape2 2s linear infinite}
