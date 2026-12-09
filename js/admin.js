@@ -188,13 +188,13 @@
     });
     sb.rpc("hk_my_role").then(function (r) { S.role = r.data || "staff"; if (S.role !== "owner" && OWNER_TABS.indexOf(S.tab) > -1) S.tab = "projects"; drawTabs(); return loadCrafts(); }).then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["manual", "Manual tools"], ["data", "Backup and export"], ["security", "Security"], ["team", "Team"], ["log", "Activity"]];
-  var OWNER_TABS = ["pays", "clients", "msgs", "settings", "team", "data", "security"];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["rel", "Relationships"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["manual", "Manual tools"], ["data", "Backup and export"], ["security", "Security"], ["team", "Team"], ["log", "Activity"]];
+  var OWNER_TABS = ["pays", "clients", "rel", "msgs", "settings", "team", "data", "security"];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.filter(function (t) { return S.role === "owner" || OWNER_TABS.indexOf(t[0]) < 0; }).map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
     var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
   }
-  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs, manual: paneManual, data: paneData, security: paneSecurity })[S.tab](); }
+  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, rel: paneRelations, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs, manual: paneManual, data: paneData, security: paneSecurity })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -1369,6 +1369,74 @@
             .then(function () { return logAct(null, "Site details updated"); }).then(function () { toast("Saved. The site shows it on the next page load."); });
         } });
     });
+  }
+
+  /* ----- relationships: client health, follow ups, and the autopilot that keeps in touch while you are away ----- */
+  var LABELS = [["lead", "Lead"], ["active", "Active client"], ["vip", "VIP"], ["dormant", "Quiet"]];
+  function paneRelations() {
+    S.proj = null;
+    Promise.all([
+      (S.clients ? Promise.resolve(S.clients) : loadClients()),
+      sb.from("hk_autopilot").select("*").eq("id", 1).maybeSingle(),
+      sb.from("hk_auto_rules").select("*").order("key"),
+      sb.from("hk_client_crm").select("*"),
+      sb.from("hk_client_messages").select("client_id,created_at,auto,title,rule_key").order("created_at", { ascending: false }).limit(500)
+    ]).then(function (a) {
+      var ap = (a[1] && a[1].data) || { enabled: true, away_on: false, away_message: "", away_until: null }, rules = (a[2].data || []), crm = {}, last = {}, autos = [];
+      (a[3].data || []).forEach(function (r) { crm[r.client_id] = r; });
+      (a[4].data || []).forEach(function (m) { if (m.client_id && !last[m.client_id]) last[m.client_id] = m; if (m.auto && autos.length < 15) autos.push(m); });
+      var day = 86400000, now = Date.now(), nameOf = {}; S.clients.forEach(function (c) { nameOf[c.id] = c.full_name || c.email; });
+      var health = function (c) {
+        var cr = crm[c.id] || {}, lm = last[c.id], ref = lm ? new Date(lm.created_at).getTime() : new Date(c.created_at).getTime(), quiet = Math.floor((now - ref) / day);
+        if (cr.next_followup && new Date(cr.next_followup + "T23:59:59").getTime() < now) return ["Follow up overdue", "bad", quiet];
+        if (quiet >= 14) return ["No contact for " + quiet + " days", "warn", quiet];
+        return ["Warm", "ok", quiet];
+      };
+      var list = S.clients.slice().sort(function (x, y) { return health(y)[2] - health(x)[2]; });
+      var away = ap.away_on && (!ap.away_until || ap.away_until >= new Date().toISOString().slice(0, 10));
+      $("#pane").innerHTML =
+        '<div class="card" style="padding:1rem;margin-bottom:1rem"><b>Autopilot</b><p class="hint" style="margin:.3rem 0 .8rem">Keeps clients informed and reassured while you are busy or away. Messages appear in each client\'s portal inbox and are marked automatic. It checks every 30 minutes.</p>' +
+        '<div class="bar"><button class="btn btn-sm ' + (ap.enabled ? "" : "btn-ghost") + '" id="apOn">' + (ap.enabled ? "Autopilot is ON" : "Autopilot is OFF") + '</button><button class="btn btn-sm ' + (away ? "" : "btn-ghost") + '" id="apAway">' + (away ? "Away mode is ON" : "Away mode is off") + '</button><button class="btn btn-ghost btn-sm" id="apRun">Run now</button></div></div>' +
+        '<h3 style="margin:1rem 0 .5rem">Clients that need you</h3><div id="rrows">' + (list.length ? list.map(function (c) {
+          var h = health(c), cr = crm[c.id] || {};
+          return '<div class="row"><div class="grow"><b>' + esc(c.full_name || c.email) + '</b><small>' + esc(c.whatsapp || c.email) + ' · ' + c.projects + ' project(s) · ' + (LABELS.filter(function (l) { return l[0] === (cr.label || "active"); })[0] || LABELS[1])[1] + '</small><small>' + (cr.next_followup ? "Follow up " + esc(cr.next_followup) + " · " : "") + (cr.owner_notes ? esc(cr.owner_notes.slice(0, 80)) : "No private note") + '</small></div><span class="tag ' + (h[1] === "ok" ? "" : "off") + '">' + esc(h[0]) + '</span><button class="btn btn-ghost btn-sm" data-n="' + c.id + '">Notes</button><button class="btn btn-ghost btn-sm" data-m="' + c.id + '">Message</button></div>';
+        }).join("") : '<p class="empty">No clients yet. They appear here after they sign up.</p>') + '</div>' +
+        '<h3 style="margin:1.4rem 0 .5rem">Automatic messages</h3><div id="arows">' + rules.map(function (r) {
+          return '<div class="row' + (r.enabled ? "" : " off") + '"><div class="grow"><b>' + esc(r.name) + '</b><small>' + esc(r.description) + (r.delay_hours ? " After " + r.delay_hours + " hours." : "") + '</small></div><span class="tag ' + (r.enabled ? "" : "off") + '">' + (r.enabled ? "On" : "Off") + '</span><button class="btn btn-ghost btn-sm" data-r="' + esc(r.key) + '">Edit</button></div>';
+        }).join("") + '</div>' +
+        '<h3 style="margin:1.4rem 0 .5rem">Recently sent automatically</h3><div>' + (autos.length ? autos.map(function (m) { return '<div class="row"><div class="grow"><b>' + esc(m.title) + '</b><small>To ' + esc(nameOf[m.client_id] || "a client") + ' · ' + dstr(m.created_at) + '</small></div></div>'; }).join("") : '<p class="empty">Nothing sent yet. Messages appear here once clients start requests and projects.</p>') + '</div>';
+      var save = function (patch, note) { return sb.from("hk_autopilot").update(Object.assign({ updated_at: new Date().toISOString() }, patch)).eq("id", 1).then(unwrap).then(function () { return logAct(null, note); }).then(paneRelations); };
+      $("#apOn").onclick = function () { save({ enabled: !ap.enabled }, ap.enabled ? "Autopilot off" : "Autopilot on").catch(fail); };
+      $("#apAway").onclick = function () {
+        openForm({ title: "Away mode", saveLabel: "Save", fields: [
+          { name: "on", label: "Away mode", type: "select", options: [["yes", "On, tell new clients I am away"], ["no", "Off"]], value: ap.away_on ? "yes" : "no" },
+          { name: "until", label: "Back on (optional)", type: "date", value: ap.away_until || "" },
+          { name: "msg", label: "What clients are told", type: "textarea", full: true, value: ap.away_message || "", required: true }
+        ], onSave: function (v) { return save({ away_on: v.on === "yes", away_until: v.until || null, away_message: v.msg }, v.on === "yes" ? "Away mode on" : "Away mode off"); } });
+      };
+      $("#apRun").onclick = function () { sb.rpc("hk_run_autopilot_now").then(unwrap).then(function (r) { toast(r.data ? r.data + " message(s) sent" : "Nothing due right now"); paneRelations(); }).catch(fail); };
+      $("#rrows").onclick = function (e) {
+        var m = e.target.closest("[data-m]"), n = e.target.closest("[data-n]");
+        if (m) { var c = S.clients.filter(function (x) { return x.id === m.dataset.m; })[0]; msgForm(c, paneRelations); }
+        if (n) {
+          var id = n.dataset.n, cr = crm[id] || {};
+          openForm({ title: "Private notes: " + esc(nameOf[id] || ""), saveLabel: "Save", fields: [
+            { name: "label", label: "Relationship", type: "select", options: LABELS, value: cr.label || "active" },
+            { name: "next", label: "Next follow up", type: "date", value: cr.next_followup || "" },
+            { name: "notes", label: "Private notes (clients never see these)", type: "textarea", full: true, value: cr.owner_notes || "" }
+          ], onSave: function (v) { return sb.from("hk_client_crm").upsert({ client_id: id, label: v.label, next_followup: v.next || null, owner_notes: v.notes || null, updated_at: new Date().toISOString() }).then(unwrap).then(function () { return logAct(null, "Client notes updated", nameOf[id]); }).then(paneRelations); } });
+        }
+      };
+      $("#arows").onclick = function (e) {
+        var b = e.target.closest("[data-r]"); if (!b) return; var r = rules.filter(function (x) { return x.key === b.dataset.r; })[0];
+        openForm({ title: r.name, saveLabel: "Save", fields: [
+          { name: "en", label: "Status", type: "select", options: [["yes", "On"], ["no", "Off"]], value: r.enabled ? "yes" : "no" },
+          { name: "delay", label: "Wait (hours)", type: "number", value: r.delay_hours, hint: "How long to wait before sending. Use 0 for immediately." },
+          { name: "title", label: "Message title", type: "text", full: true, value: r.title, required: true },
+          { name: "body", label: "Message", type: "textarea", full: true, value: r.body, required: true, hint: "You can use {name}, {ref}, {stage}, {done}, {total}, {due} where they fit." }
+        ], onSave: function (v) { return sb.from("hk_auto_rules").update({ enabled: v.en === "yes", delay_hours: Math.max(0, Math.min(2160, parseInt(v.delay, 10) || 0)), title: v.title, body: v.body, updated_at: new Date().toISOString() }).eq("key", r.key).then(unwrap).then(function () { return logAct(null, "Automatic message edited", r.name); }).then(paneRelations); } });
+      };
+    }).catch(fail);
   }
 
   function paneManual() {

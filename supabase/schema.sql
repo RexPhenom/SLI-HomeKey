@@ -235,3 +235,6 @@ grant execute on function public.hk_craft_counts() to authenticated;
 --   hk_set_mfa_required() now needs an authenticator session to turn enforcement OFF as well as on;
 --   anon lost all grants on admin only tables; table hk_honeypot_hits (admin read only);
 --   hk_requests.website (bait) and src_ip; trigger hk_requests_a_trap drops bots and limits 10 requests per address per hour.
+-- Autopilot and relationships (added): hk_autopilot, hk_auto_rules, hk_auto_log, hk_client_crm,
+-- hk_client_messages.auto and rule_key, hk_run_autopilot() on pg_cron every 30 minutes,
+-- triggers on hk_requests insert and hk_project_stages status change. All admin only through RLS.
