@@ -230,3 +230,8 @@ grant execute on function public.hk_craft_counts() to authenticated;
 --   hk_set_mfa_required(boolean) lets an admin turn enforcement on after verifying an authenticator code;
 --   hk_requests.source text; hk_requests_guard() before insert trigger (length limits, 5 per contact per hour, 200 per hour overall; admins bypass);
 --   policy hk_requests_admin_insert; policy hk_settings_site_read (anon and authenticated read keys like 'site_%').
+
+-- Security hardening and server side honeypot (live migration "hk_security_hardening_and_honeypot"):
+--   hk_set_mfa_required() now needs an authenticator session to turn enforcement OFF as well as on;
+--   anon lost all grants on admin only tables; table hk_honeypot_hits (admin read only);
+--   hk_requests.website (bait) and src_ip; trigger hk_requests_a_trap drops bots and limits 10 requests per address per hour.

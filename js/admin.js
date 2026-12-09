@@ -1433,7 +1433,8 @@
     S.proj = null;
     $("#pane").innerHTML = '<p class="empty">Loading…</p>';
     Promise.all([sb.auth.mfa.listFactors(), sb.auth.mfa.getAuthenticatorAssuranceLevel(), sb.from("hk_admins").select("require_mfa").eq("user_id", S.user.id).maybeSingle(),
-      sb.from("hk_activity").select("actor,action,detail,created_at").order("created_at", { ascending: false }).limit(15)]).then(function (r) {
+      sb.from("hk_activity").select("actor,action,detail,created_at").order("created_at", { ascending: false }).limit(15),
+      sb.from("hk_honeypot_hits").select("ip,reason,created_at").order("created_at", { ascending: false }).limit(20)]).then(function (r) {
       var fs = ((r[0].data && r[0].data.totp) || []).filter(function (f) { return f.status === "verified"; });
       var aal = r[1].data && r[1].data.currentLevel, enforced = !!(r[2].data && r[2].data.require_mfa);
       $("#pane").innerHTML =
@@ -1444,6 +1445,7 @@
         '<p class="hint" style="margin-bottom:1rem">When enforced, the database refuses admin actions unless you signed in with your authenticator code, even if someone has a copy of the site code.' + (fs.length ? "" : " Set up the authenticator first.") + '</p>' +
         '<button class="btn ' + (enforced ? "btn-ghost" : "btn-gold") + ' btn-sm" id="enf"' + (!fs.length || (!enforced && aal !== "aal2") ? " disabled" : "") + ">" + (enforced ? "Turn off enforcement" : "Turn on enforcement") + "</button>" + (fs.length && !enforced && aal !== "aal2" ? '<p class="hint">Sign out and sign in again with your code, then come back here.</p>' : "") + "</div>" +
         '<div class="req"><h4><span>Devices</span></h4><p class="hint" style="margin-bottom:1rem">Signed in on a phone or computer you no longer use? Sign everything else out. This device stays signed in. This admin also signs you out after 20 minutes of no activity.</p><button class="btn btn-ghost btn-sm" id="others">Sign out other devices</button></div>' +
+        '<div class="req"><h4><span>Bots caught by the honeypot</span><span class="tag on">Active</span></h4><div class="rows">' + ((r[4].data || []).map(function (a) { return '<div class="row"><div class="grow"><b>' + esc(a.reason) + "</b><small>" + esc(a.ip || "unknown address") + " · " + new Date(a.created_at).toLocaleString() + "</small></div></div>"; }).join("") || '<p class="empty">No bots caught yet.</p>') + "</div></div>" +
         '<div class="req"><h4><span>Recent activity</span></h4><div class="rows">' + (r[3].data || []).map(function (a) { return '<div class="row"><div class="grow"><b>' + esc(a.action) + "</b><small>" + esc(a.actor) + (a.detail ? " · " + esc(a.detail) : "") + " · " + new Date(a.created_at).toLocaleString() + "</small></div></div>"; }).join("") + "</div></div>";
       if ($("#others")) $("#others").onclick = function () { sb.auth.signOut({ scope: "others" }).then(unwrap).then(function () { return logAct(null, "Signed out other devices"); }).then(function () { toast("Other devices signed out"); }).catch(fail); };
       if ($("#mfaOn")) $("#mfaOn").onclick = function () {

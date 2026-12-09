@@ -43,7 +43,6 @@
   // Form
   $("#reqForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if ($("#f_site").value) return; // honeypot
     const name = $("#f_name").value.trim(), email = $("#f_email").value.trim(), details = $("#f_details").value.trim();
     if (name.length < 2) return toast("Please enter your name.", "err");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return toast("Please enter a valid email.", "err");
@@ -59,8 +58,10 @@
       package: $("#f_pkg").value || null, site_location: $("#f_loc").value.trim() || null,
       building_type: $("#f_bt").value || null, budget: $("#f_budget").value.trim() || null, status: "new"
     };
+    // Honeypot: people never see this field. The database drops the request, logs the sender and blocks them.
+    if ($("#f_site").value) row.website = $("#f_site").value.slice(0, 200);
     const { error } = await sb.from("hk_requests").insert(row);
-    if (error) { btn.disabled = false; btn.textContent = "Send my request →"; return toast(/too many|busy|too long/i.test(error.message || "") ? error.message : "Could not send. Please try again or use WhatsApp.", "err"); }
+    if (error) { btn.disabled = false; btn.textContent = "Send my request →"; return toast(/too many|busy|too long|could not accept/i.test(error.message || "") ? error.message : "Could not send. Please try again or use WhatsApp.", "err"); }
     localStorage.setItem("hk_last", String(Date.now()));
     clear($("#formCard")).append(h("div", { class: "success" },
       h("div", { class: "tick", text: "✓" }), h("h3", { text: "Request received!" }),

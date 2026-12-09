@@ -9,7 +9,7 @@ This repository holds the public website, the craftsmen pages and the admin pane
 **Public site**
 * Home page with a designed card for every craft, grouped by build stage (pre build, structure, services, finishing, furniture, fence and outside, handover)
 * Three packages: Shell, Finished and Turnkey
-* "Start my build" request form with spam protection (hidden honeypot field, a one minute browser throttle, and server side length and status checks)
+* "Start my build" request form with spam protection (honeypot field enforced by the database (bots are dropped, logged and blocked for 2 hours), a one minute browser throttle, and server side length and status checks)
 * Floating banner, top bar and bottom bar, all managed from the admin
 * Floating WhatsApp button, back to top button and a scroll progress bar
 * Animations: staggered hero entrance, shimmering gold text, bouncing craft messages, card shine and 3D tilt, tap ripples, pulsing buttons, count up numbers and scroll reveals (these deliberately ignore the reduced motion device setting so every visitor sees them)
