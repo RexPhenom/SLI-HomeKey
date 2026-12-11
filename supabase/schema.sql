@@ -238,3 +238,5 @@ grant execute on function public.hk_craft_counts() to authenticated;
 -- Autopilot and relationships (added): hk_autopilot, hk_auto_rules, hk_auto_log, hk_client_crm,
 -- hk_client_messages.auto and rule_key, hk_run_autopilot() on pg_cron every 30 minutes,
 -- triggers on hk_requests insert and hk_project_stages status change. All admin only through RLS.
+
+-- Land sellers shown on land.html: hk_land_sellers (public read of active rows, admin write)

@@ -188,13 +188,13 @@
     });
     sb.rpc("hk_my_role").then(function (r) { S.role = r.data || "staff"; if (S.role !== "owner" && OWNER_TABS.indexOf(S.tab) > -1) S.tab = "projects"; drawTabs(); return loadCrafts(); }).then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["rel", "Relationships"], ["days", "Important days"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["manual", "Manual tools"], ["data", "Backup and export"], ["security", "Security"], ["team", "Team"], ["log", "Activity"]];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["rel", "Relationships"], ["days", "Important days"], ["land", "Land sellers"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["manual", "Manual tools"], ["data", "Backup and export"], ["security", "Security"], ["team", "Team"], ["log", "Activity"]];
   var OWNER_TABS = ["pays", "clients", "rel", "days", "msgs", "settings", "team", "data", "security"];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.filter(function (t) { return S.role === "owner" || OWNER_TABS.indexOf(t[0]) < 0; }).map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
     var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
   }
-  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, rel: paneRelations, days: paneDays, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs, manual: paneManual, data: paneData, security: paneSecurity })[S.tab](); }
+  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, rel: paneRelations, days: paneDays, land: paneLand, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs, manual: paneManual, data: paneData, security: paneSecurity })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -1474,6 +1474,44 @@
         if (g) { var d2 = by(g.dataset.g); openForm({ title: d2.name, saveLabel: "Save", fields: [{ name: "greet", label: "Greeting sent to clients on this day", full: true, value: d2.greeting || "", hint: "Leave empty to show the banner only." }],
           onSave: function (v) { return sb.from("hk_special_days").update({ greeting: v.greet || null }).eq("id", d2.id).then(unwrap).then(function () { return logAct(null, "Day greeting changed", d2.name); }).then(paneDays); } }); }
         if (x) { var d3 = by(x.dataset.x); if (confirm("Remove " + d3.name + "?")) sb.from("hk_special_days").delete().eq("id", d3.id).then(unwrap).then(function () { return logAct(null, "Important day removed", d3.name); }).then(paneDays).catch(fail); }
+      };
+    }).catch(fail);
+  }
+
+  /* ----- land sellers shown on the public Land page ----- */
+  var LSTATES = ["Akwa Ibom", "Rivers", "Cross River", "Delta", "Edo"];
+  function paneLand() {
+    S.proj = null;
+    sb.from("hk_land_sellers").select("*").order("state").order("sort").limit(300).then(function (r) {
+      unwrap(r); var all = r.data || [];
+      var by = function (id) { return all.filter(function (x) { return x.id === id; })[0]; };
+      $("#pane").innerHTML = '<p class="hint" style="margin-bottom:.8rem">These companies appear on the public Land page. Mark a seller as checked only after you have confirmed its registration and spoken to it. Unchecked sellers show a "Not yet checked" tag.</p><div class="bar"><button class="btn btn-gold btn-sm" id="ladd">Add a seller</button></div><div id="lrows">' +
+        (all.length ? all.map(function (d) {
+          return '<div class="row' + (d.active ? "" : " off") + '"><div class="grow"><b>' + esc(d.name) + " · " + esc(d.state) + '</b><small>' + esc([d.town, d.institution].filter(Boolean).join(" · ")) + '</small></div>' +
+            '<button class="btn btn-ghost btn-sm" data-v="' + d.id + '">' + (d.verified ? "Checked" : "Not checked") + '</button><button class="btn btn-ghost btn-sm" data-a="' + d.id + '">' + (d.active ? "Shown" : "Hidden") + '</button><button class="btn btn-ghost btn-sm" data-e="' + d.id + '">Edit</button><button class="btn btn-ghost btn-sm" data-x="' + d.id + '">Remove</button></div>';
+        }).join("") : '<p class="empty">No sellers yet.</p>') + "</div>";
+      function fields(d) {
+        d = d || {};
+        return [
+          { name: "name", label: "Company name", required: true, full: true, value: d.name || "" },
+          { name: "state", label: "State", type: "select", options: LSTATES.map(function (m) { return [m, m]; }), value: d.state || LSTATES[0] },
+          { name: "town", label: "Town or area", value: d.town || "" },
+          { name: "institution", label: "Nearby university or polytechnic", full: true, value: d.institution || "" },
+          { name: "kind", label: "Type of company", value: d.kind || "" },
+          { name: "website", label: "Website (https://...)", value: d.website || "" },
+          { name: "phone", label: "Business phone", value: d.phone || "" },
+          { name: "source", label: "Where you found it (link)", full: true, value: d.source_url || "" },
+          { name: "note", label: "Note for visitors", full: true, value: d.note || "" }
+        ];
+      }
+      function rec(v) { return { name: v.name, state: v.state, town: v.town || null, institution: v.institution || null, kind: v.kind || null, website: v.website || null, phone: v.phone || null, source_url: v.source || null, note: v.note || null }; }
+      $("#ladd").onclick = function () { openForm({ title: "Add a seller", saveLabel: "Add", fields: fields(), onSave: function (v) { return sb.from("hk_land_sellers").insert(rec(v)).then(unwrap).then(function () { return logAct(null, "Land seller added", v.name); }).then(paneLand); } }); };
+      $("#lrows").onclick = function (e) {
+        var v = e.target.closest("[data-v]"), a = e.target.closest("[data-a]"), ed = e.target.closest("[data-e]"), x = e.target.closest("[data-x]");
+        if (v) { var d = by(v.dataset.v); sb.from("hk_land_sellers").update({ verified: !d.verified }).eq("id", d.id).then(unwrap).then(function () { return logAct(null, d.verified ? "Land seller unmarked" : "Land seller checked", d.name); }).then(paneLand).catch(fail); }
+        if (a) { var d2 = by(a.dataset.a); sb.from("hk_land_sellers").update({ active: !d2.active }).eq("id", d2.id).then(unwrap).then(paneLand).catch(fail); }
+        if (ed) { var d3 = by(ed.dataset.e); openForm({ title: d3.name, saveLabel: "Save", fields: fields(d3), onSave: function (f) { return sb.from("hk_land_sellers").update(rec(f)).eq("id", d3.id).then(unwrap).then(paneLand); } }); }
+        if (x) { var d4 = by(x.dataset.x); if (confirm("Remove " + d4.name + "?")) sb.from("hk_land_sellers").delete().eq("id", d4.id).then(unwrap).then(function () { return logAct(null, "Land seller removed", d4.name); }).then(paneLand).catch(fail); }
       };
     }).catch(fail);
   }
