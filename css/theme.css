@@ -61,3 +61,17 @@ html[data-theme="light"] .auth-card{background:#fff;border-color:rgba(35,70,150,
 html[data-theme="light"] .page-hero{background:transparent}
 html[data-theme="light"] .step .n{background:#f5c542;color:#1a1200}
 html[data-theme="light"] .crumbs,html[data-theme="light"] .crumbs a{color:#4a587a}
+/* estimate and request forms, floating bars, back to top */
+html[data-theme="light"] .form-card{background:#fff;border-color:rgba(35,70,150,.18);box-shadow:0 14px 40px rgba(20,40,100,.1)}
+html[data-theme="light"] .form-card :is(h3,label,.lbl,b){color:#0b1736}
+html[data-theme="light"] .form-card :is(.note,.dim,small,p){color:#4a587a}
+html[data-theme="light"] .banner-bottom,html[data-theme="light"] .banner-top,html[data-theme="light"] .banner-float{background:#0b1736;color:#f2f5fb}
+html[data-theme="light"] .banner-bottom *,html[data-theme="light"] .banner-top *,html[data-theme="light"] .banner-float *{color:inherit}
+html[data-theme="light"] .banner-bottom .btn,html[data-theme="light"] .banner-bottom a.btn,html[data-theme="light"] .banner-top .btn{color:#1a1200}
+html[data-theme="light"] #adsBanner{background:rgba(243,245,250,.92)}
+html[data-theme="light"] .plan-svg,html[data-theme="light"] .hero-logo{filter:none}
+html[data-theme="light"] .req-next,html[data-theme="light"] .req-contact,html[data-theme="light"] .plan-tag{background:#fff;border-color:rgba(35,70,150,.18);color:#24315a}
+html[data-theme="light"] .req-next :is(b,h3),html[data-theme="light"] .req-contact :is(b,h3){color:#0b1736}
+html[data-theme="light"] .req-next :is(li,span,p,div){color:#33426a}
+html[data-theme="light"] .req-next li{border-color:rgba(35,70,150,.14)}
+html[data-theme="light"] .req-contact .btn{color:#101c3b}
