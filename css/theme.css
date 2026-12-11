@@ -75,3 +75,8 @@ html[data-theme="light"] .req-next :is(b,h3),html[data-theme="light"] .req-conta
 html[data-theme="light"] .req-next :is(li,span,p,div){color:#33426a}
 html[data-theme="light"] .req-next li{border-color:rgba(35,70,150,.14)}
 html[data-theme="light"] .req-contact .btn{color:#101c3b}
+html[data-theme="light"] :is(.cred,.worry,.ck,.tq,.faq details,.tb){background:#fff;border-color:rgba(35,70,150,.16);box-shadow:0 4px 16px rgba(20,40,100,.06)}
+html[data-theme="light"] :is(.worry,.tq,.faq details,.tb,.cred) :is(h3,b,summary,blockquote){color:#0b1736}
+html[data-theme="light"] :is(.worry,.faq,.tb,.ck,.cred) :is(p,span,small){color:#3a4a72}
+html[data-theme="light"] :is(.worry .wn,.cred small,.tq figcaption){color:#8a5d00}
+html[data-theme="light"] .ck:has(input:checked){background:#fff6dc;border-color:#a87400}

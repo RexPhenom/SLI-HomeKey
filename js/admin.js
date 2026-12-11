@@ -1342,7 +1342,7 @@
      MANUAL TOOLS, SITE DETAILS, BACKUP AND EXPORT, SECURITY, TWO STEP SIGN IN
      ===================================================================== */
   var SITEKEYS = [["site_whatsapp", "WhatsApp number (digits only, with country code)"], ["site_phone", "Phone number shown on the site"], ["site_email", "Public contact email"],
-    ["site_address", "Office or meeting address"], ["site_hours", "Opening hours"], ["site_facebook", "Facebook page link"], ["site_instagram", "Instagram link"], ["site_tiktok", "TikTok link"]];
+    ["site_address", "Office or meeting address"], ["site_cac", "Company registration (CAC) number, shown on the Trust page"], ["site_since", "Year you started building"], ["site_hours", "Opening hours"], ["site_facebook", "Facebook page link"], ["site_instagram", "Instagram link"], ["site_tiktok", "TikTok link"]];
 
   function requestForm() {
     var bt = (S.btypes || []).map(function (b) { return [b.slug, b.name]; });
@@ -1360,7 +1360,7 @@
   function siteForm() {
     sb.from("hk_settings").select("key,value").like("key", "site\\_%").then(function (r) {
       unwrap(r); var v = {}; r.data.forEach(function (x) { v[x.key] = x.value; });
-      openForm({ title: "Site and contact details", saveLabel: "Save", fields: SITEKEYS.map(function (k) { return { name: k[0], label: k[1], value: v[k[0]] || "", full: k[0] === "site_address" }; }),
+      openForm({ title: "Site and contact details", saveLabel: "Save", fields: SITEKEYS.map(function (k) { return { name: k[0], label: k[1], value: v[k[0]] || "", full: k[0] === "site_address" || k[0] === "site_cac" }; }),
         onSave: function (x) {
           var bad = ["site_facebook", "site_instagram", "site_tiktok"].filter(function (k) { return x[k] && !/^https:\/\//i.test(x[k]); });
           if (bad.length) throw new Error("Social links must start with https://");
@@ -1448,6 +1448,7 @@
       ["open", "Open a project", "Record a payment, post a site update, add a snag or approve work."],
       ["man", "Add a craftsman", "Add one craftsman with their phone and trade."],
       ["msg", "Message a client", "Send a notice to one client or to everyone."],
+      ["tst", "Add a client testimonial", "Publish a real client comment on the Trust page. Only add words the client agreed to share."],
       ["reset", "Send a password reset", "Email a client or staff member a link to set a new password."]
     ].concat(owner ? [["site", "Site and contact details", "WhatsApp number, phone, email, address and social links shown on the website."]] : []);
     $("#pane").innerHTML = '<p class="hint" style="margin-bottom:1rem">Quick actions for things you do by hand. Everything you change is written to the Activity log.</p><div class="tiles">' +
@@ -1458,6 +1459,11 @@
       else if (k === "pj") projectForm();
       else if (k === "man") manForm();
       else if (k === "msg") (S.clients ? Promise.resolve() : loadClients()).then(function () { msgForm(null); }).catch(fail);
+      else if (k === "tst") openForm({ title: "Add a client testimonial", saveLabel: "Publish", fields: [
+        { name: "name", label: "Client name (as they agreed)", required: true }, { name: "loc", label: "Where they live, for example Houston, USA" },
+        { name: "quote", label: "What they said", type: "textarea", full: true, required: true, hint: "Use their own words and only with their permission." },
+        { name: "ok", label: "Show on the site now", type: "select", options: [["yes", "Yes, publish"], ["no", "Save as hidden"]] }],
+        onSave: function (v) { return sb.from("hk_testimonials").insert({ name: v.name, location: v.loc || null, quote: v.quote, approved: v.ok === "yes" }).then(unwrap).then(function () { return logAct(null, "Testimonial added", v.name); }).then(function () { toast("Saved"); }); } });
       else if (k === "site") siteForm();
       else if (k === "open") sb.from("hk_projects").select("id,title,ref").order("created_at", { ascending: false }).limit(200).then(function (r) {
         unwrap(r);
