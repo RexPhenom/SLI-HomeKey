@@ -1480,12 +1480,16 @@
 
   /* ----- land sellers shown on the public Land page ----- */
   var LSTATES = ["Akwa Ibom", "Rivers", "Cross River", "Delta", "Edo"];
+  function landDue(all) {
+    var last = all.map(function (x) { return x.reviewed_on; }).sort().pop(), days = last ? Math.floor((Date.now() - new Date(last + "T12:00:00").getTime()) / 864e5) : 999;
+    return days >= 30 ? '<p class="hint" style="border:1px solid #f5c542;border-radius:10px;padding:.7rem .9rem;margin-bottom:.8rem"><b>Monthly review due.</b> The land list was last reviewed ' + days + ' days ago. Check each seller still advertises, update notes, then press Mark list reviewed today.</p>' : '';
+  }
   function paneLand() {
     S.proj = null;
     sb.from("hk_land_sellers").select("*").order("state").order("sort").limit(300).then(function (r) {
       unwrap(r); var all = r.data || [];
       var by = function (id) { return all.filter(function (x) { return x.id === id; })[0]; };
-      $("#pane").innerHTML = '<p class="hint" style="margin-bottom:.8rem">These companies appear on the public Land page. Mark a seller as checked only after you have confirmed its registration and spoken to it. Unchecked sellers show a "Not yet checked" tag.</p><div class="bar"><button class="btn btn-gold btn-sm" id="ladd">Add a seller</button></div><div id="lrows">' +
+      $("#pane").innerHTML = '' + landDue(all) + '<p class="hint" style="margin-bottom:.8rem">These companies appear on the public Land page. Mark a seller as checked only after you have confirmed its registration and spoken to it. Unchecked sellers show a "Not yet checked" tag.</p><div class="bar"><button class="btn btn-gold btn-sm" id="ladd">Add a seller</button><button class="btn btn-ghost btn-sm" id="lrev">Mark list reviewed today</button></div><div id="lrows">' +
         (all.length ? all.map(function (d) {
           return '<div class="row' + (d.active ? "" : " off") + '"><div class="grow"><b>' + esc(d.name) + " · " + esc(d.state) + '</b><small>' + esc([d.town, d.institution].filter(Boolean).join(" · ")) + '</small></div>' +
             '<button class="btn btn-ghost btn-sm" data-v="' + d.id + '">' + (d.verified ? "Checked" : "Not checked") + '</button><button class="btn btn-ghost btn-sm" data-a="' + d.id + '">' + (d.active ? "Shown" : "Hidden") + '</button><button class="btn btn-ghost btn-sm" data-e="' + d.id + '">Edit</button><button class="btn btn-ghost btn-sm" data-x="' + d.id + '">Remove</button></div>';
@@ -1505,6 +1509,7 @@
         ];
       }
       function rec(v) { return { name: v.name, state: v.state, town: v.town || null, institution: v.institution || null, kind: v.kind || null, website: v.website || null, phone: v.phone || null, source_url: v.source || null, note: v.note || null }; }
+      $("#lrev").onclick = function () { sb.from("hk_land_sellers").update({ reviewed_on: new Date().toISOString().slice(0, 10) }).eq("active", true).then(unwrap).then(function () { return logAct(null, "Land list reviewed", "monthly review"); }).then(paneLand).catch(fail); };
       $("#ladd").onclick = function () { openForm({ title: "Add a seller", saveLabel: "Add", fields: fields(), onSave: function (v) { return sb.from("hk_land_sellers").insert(rec(v)).then(unwrap).then(function () { return logAct(null, "Land seller added", v.name); }).then(paneLand); } }); };
       $("#lrows").onclick = function (e) {
         var v = e.target.closest("[data-v]"), a = e.target.closest("[data-a]"), ed = e.target.closest("[data-e]"), x = e.target.closest("[data-x]");

@@ -33,5 +33,7 @@ initNav(); loadBanners(); addWhatsApp(); initReveal();
     var r = await sb.from("hk_land_sellers").select("*").eq("active", true).order("state").order("sort");
     rows = (r.data || []).sort(function (a, b) { return STATES.indexOf(a.state) - STATES.indexOf(b.state) || a.sort - b.sort; });
     draw();
+    var last = rows.map(function (x) { return x.reviewed_on; }).sort().pop();
+    if (last) { var d = new Date(last + "T12:00:00"); $("#lupd").textContent = "List last reviewed " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + ". We review it every month."; }
   } catch (e) { $("#llist").append(h("p", { class: "empty", text: "The list could not load. Please try again shortly." })); }
 })();
