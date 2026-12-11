@@ -6,6 +6,8 @@
 html[data-theme="light"] .theme-btn .ic-sun{display:none}
 html[data-theme="light"] .theme-btn .ic-moon{display:inline-flex}
 .site-header .wrap{gap:.4rem}
+.site-header .brand{order:0}.site-header #nav{order:1}.site-header .theme-btn{order:2;margin-left:.9rem}.site-header #navToggle{order:3}
+@media (max-width:900px){.site-header .theme-btn{margin-left:auto;margin-right:.5rem}}
 
 html[data-theme="light"]{
   color-scheme:light;

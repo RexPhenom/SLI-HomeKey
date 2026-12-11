@@ -19,7 +19,7 @@
     var b = document.createElement("button"); b.id = "themeBtn"; b.type = "button"; b.className = "theme-btn";
     b.innerHTML = '<span class="ic-sun">' + SUN + '</span><span class="ic-moon">' + MOON + "</span>";
     b.onclick = function () { var n = root.getAttribute("data-theme") === "light" ? "dark" : "light"; try { localStorage.setItem(KEY, n); } catch (e) {} apply(n); };
-    var tog = document.getElementById("navToggle"); if (tog && tog.parentNode === host) host.insertBefore(b, tog); else host.appendChild(b);
+    host.appendChild(b);
     apply(root.getAttribute("data-theme"));
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
