@@ -188,13 +188,13 @@
     });
     sb.rpc("hk_my_role").then(function (r) { S.role = r.data || "staff"; if (S.role !== "owner" && OWNER_TABS.indexOf(S.tab) > -1) S.tab = "projects"; drawTabs(); return loadCrafts(); }).then(route);
   }
-  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["rel", "Relationships"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["manual", "Manual tools"], ["data", "Backup and export"], ["security", "Security"], ["team", "Team"], ["log", "Activity"]];
-  var OWNER_TABS = ["pays", "clients", "rel", "msgs", "settings", "team", "data", "security"];
+  var TABS = [["projects", "Projects"], ["engaged", "Engaged work"], ["pays", "Payments"], ["reqs", "Requests"], ["alerts", "Alerts"], ["clients", "Clients"], ["rel", "Relationships"], ["days", "Important days"], ["msgs", "Messages"], ["men", "Craftsmen"], ["crafts", "Crafts"], ["btypes", "Building types"], ["pkgs", "Packages"], ["banners", "Banners"], ["settings", "Pricing and payment"], ["manual", "Manual tools"], ["data", "Backup and export"], ["security", "Security"], ["team", "Team"], ["log", "Activity"]];
+  var OWNER_TABS = ["pays", "clients", "rel", "days", "msgs", "settings", "team", "data", "security"];
   function drawTabs() {
     $("#tabs").innerHTML = TABS.filter(function (t) { return S.role === "owner" || OWNER_TABS.indexOf(t[0]) < 0; }).map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("");
     var cur = TABS.filter(function (t) { return t[0] === S.tab; })[0]; if ($("#curTab") && cur) $("#curTab").textContent = cur[1];
   }
-  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, rel: paneRelations, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs, manual: paneManual, data: paneData, security: paneSecurity })[S.tab](); }
+  function route() { ({ alerts: paneAlerts, team: paneTeam, settings: paneSettings, clients: paneClients, rel: paneRelations, days: paneDays, msgs: paneMessages, projects: paneProjects, engaged: paneEngaged, pays: panePayments, log: paneActivity, crafts: paneCrafts, men: paneMen, btypes: paneBtypes, pkgs: panePkgs, banners: paneBanners, reqs: paneReqs, manual: paneManual, data: paneData, security: paneSecurity })[S.tab](); }
 
   function loadCrafts() {
     return Promise.all([
@@ -1435,6 +1435,45 @@
           { name: "title", label: "Message title", type: "text", full: true, value: r.title, required: true },
           { name: "body", label: "Message", type: "textarea", full: true, value: r.body, required: true, hint: "You can use {name}, {ref}, {stage}, {done}, {total}, {due} where they fit." }
         ], onSave: function (v) { return sb.from("hk_auto_rules").update({ enabled: v.en === "yes", delay_hours: Math.max(0, Math.min(2160, parseInt(v.delay, 10) || 0)), title: v.title, body: v.body, updated_at: new Date().toISOString() }).eq("key", r.key).then(unwrap).then(function () { return logAct(null, "Automatic message edited", r.name); }).then(paneRelations); } });
+      };
+    }).catch(fail);
+  }
+
+  /* ----- important days: banners on the home page and greetings to clients ----- */
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function paneDays() {
+    S.proj = null;
+    if (S.dMonth == null) S.dMonth = new Date().getMonth() + 1;
+    sb.from("hk_special_days").select("*").order("month").order("day").limit(500).then(function (r) {
+      unwrap(r); var all = r.data || [];
+      var list = all.filter(function (d) { return S.dMonth === 0 || d.month === S.dMonth; });
+      var today = new Date(), td = all.filter(function (d) { return d.month === today.getMonth() + 1 && d.day === today.getDate() && d.active; });
+      $("#pane").innerHTML = '<p class="hint" style="margin-bottom:.8rem">Every active day shows a banner on the home page on its date. Days with a greeting also send a message to every client at about 7am Nigerian time. ' + (td.length ? "<b>Today: " + esc(td.map(function (d) { return d.name; }).join(", ")) + ".</b>" : "No special day today.") + '</p>' +
+        '<div class="bar"><select id="dmo"><option value="0">Whole year</option>' + MONTHS.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (S.dMonth === i + 1 ? " selected" : "") + ">" + m + "</option>"; }).join("") + '</select><button class="btn btn-gold btn-sm" id="dadd">Add a day</button></div><div id="drows">' +
+        (list.length ? list.map(function (d) {
+          return '<div class="row' + (d.active ? "" : " off") + '"><div class="grow"><b>' + d.day + " " + MONTHS[d.month - 1].slice(0, 3) + (d.year ? " " + d.year : "") + " · " + esc(d.name) + '</b><small>' + (d.greeting ? "Greeting to clients: " + esc(d.greeting) : "Banner only") + '</small></div>' +
+            '<button class="btn btn-ghost btn-sm" data-a="' + d.id + '">' + (d.active ? "Active" : "Off") + '</button><button class="btn btn-ghost btn-sm" data-g="' + d.id + '">Greeting</button><button class="btn btn-ghost btn-sm" data-x="' + d.id + '">Remove</button></div>';
+        }).join("") : '<p class="empty">No days in this month.</p>') + "</div>";
+      var by = function (id) { return all.filter(function (x) { return x.id === id; })[0]; };
+      $("#dmo").onchange = function () { S.dMonth = Number(this.value); paneDays(); };
+      $("#dadd").onclick = function () {
+        openForm({ title: "Add a day", saveLabel: "Add", fields: [
+          { name: "name", label: "Name of the day, for example Eid al-Fitr", required: true, full: true },
+          { name: "month", label: "Month", type: "select", options: MONTHS.map(function (m, i) { return [String(i + 1), m]; }), value: String(new Date().getMonth() + 1) },
+          { name: "day", label: "Day of the month", type: "number", required: true },
+          { name: "year", label: "Year (only for days that move, like Easter or Eid)", type: "number", hint: "Leave empty for a day that repeats every year." },
+          { name: "greet", label: "Greeting to send clients (optional)", full: true, hint: "For example: Eid Mubarak. Leave empty for a banner only." }
+        ], onSave: function (v) {
+          var d = parseInt(v.day, 10); if (!(d >= 1 && d <= 31)) throw new Error("Enter a day between 1 and 31");
+          return sb.from("hk_special_days").insert({ name: v.name, month: Number(v.month), day: d, year: v.year ? parseInt(v.year, 10) : null, greeting: v.greet || null }).then(unwrap).then(function () { return logAct(null, "Important day added", v.name); }).then(paneDays);
+        } });
+      };
+      $("#drows").onclick = function (e) {
+        var a = e.target.closest("[data-a]"), g = e.target.closest("[data-g]"), x = e.target.closest("[data-x]");
+        if (a) { var d = by(a.dataset.a); sb.from("hk_special_days").update({ active: !d.active }).eq("id", d.id).then(unwrap).then(paneDays).catch(fail); }
+        if (g) { var d2 = by(g.dataset.g); openForm({ title: d2.name, saveLabel: "Save", fields: [{ name: "greet", label: "Greeting sent to clients on this day", full: true, value: d2.greeting || "", hint: "Leave empty to show the banner only." }],
+          onSave: function (v) { return sb.from("hk_special_days").update({ greeting: v.greet || null }).eq("id", d2.id).then(unwrap).then(function () { return logAct(null, "Day greeting changed", d2.name); }).then(paneDays); } }); }
+        if (x) { var d3 = by(x.dataset.x); if (confirm("Remove " + d3.name + "?")) sb.from("hk_special_days").delete().eq("id", d3.id).then(unwrap).then(function () { return logAct(null, "Important day removed", d3.name); }).then(paneDays).catch(fail); }
       };
     }).catch(fail);
   }

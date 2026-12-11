@@ -95,6 +95,15 @@
     const r = await sb.from("hk_banners").select("*").eq("is_active", true).order("sort_order");
     extra = (r.data || []).filter((b) => b.message).map((b) => ({ title: b.message, eyebrow: b.eyebrow, subtitle: b.subtitle, cta: b.cta_label, link: b.link_url || "#request", image: safeImg(b.image_url), theme: b.theme || "gold", effect: b.effect || "", fixed: !!b.effect }));
   } catch (e) { /* the builder scenes still play */ }
+  /* important days from Admin: today's banner is always part of the set */
+  let TODAY = [];
+  try {
+    const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date()), g = (t) => Number((f.find((x) => x.type === t) || {}).value);
+    const r = await sb.from("hk_special_days").select("name,greeting,year").eq("month", g("month")).eq("day", g("day"));
+    TODAY = (r.data || []).filter((d) => !d.year || d.year === g("year")).sort((a, b) => (b.greeting ? 1 : 0) - (a.greeting ? 1 : 0)).slice(0, 2).map((d) => d.greeting
+      ? { scene: "key", theme: "gold", effect: "sparkle", eyebrow: d.name, title: d.greeting + " from SLI HomeKey", subtitle: "Wishing you and your family joy today. Your home build is in good hands.", cta: "Start my build", link: "#request", pinned: true }
+      : { scene: "abroad", theme: "navy", effect: "float", eyebrow: "Today", title: d.name, subtitle: "SLI HomeKey marks the day with you. Build with confidence from wherever you are.", cta: "See how it works", link: "how-it-works.html", pinned: true });
+  } catch (e) { /* normal banners still play */ }
   const POOL = STORY.concat(extra);
   const SLOT_MS = 30 * 60 * 1000, SET_SIZE = 6, CYCLE_SLOTS = 144; /* 144 half hours = 3 days */
   const THEMES = ["gold", "navy", "emerald", "royal", "wine", "sunset"];
@@ -126,7 +135,7 @@
     /* no repeats inside a set: every banner gets its own scene, its own effect and its own entrance */
     const seen = {}, pool = [], rest = [];
     shuffle(POOL, R).forEach((r) => { const k = r.scene || ("img" + pool.length + rest.length); if (!seen[k]) { seen[k] = 1; pool.push(r); } else rest.push(r); });
-    const picked = pool.concat(rest).slice(0, Math.min(SET_SIZE, POOL.length));
+    const picked = TODAY.concat(pool.concat(rest).filter((r) => !(TODAY.length && r.scene && TODAY.some((t) => t.scene === r.scene)))).slice(0, Math.min(SET_SIZE, POOL.length + TODAY.length));
     const taken = picked.filter((r) => r.fixed).map((r) => r.effect), fx = shuffle(EFFECTS.filter((e) => taken.indexOf(e) < 0), R), en = shuffle(ENTRIES, R);
     let fi = 0;
     return picked.map((r, i) => Object.assign({}, r, {
