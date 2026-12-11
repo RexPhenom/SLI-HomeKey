@@ -82,3 +82,9 @@ html[data-theme="light"] :is(.worry,.tq,.faq details,.tb,.cred) :is(h3,b,summary
 html[data-theme="light"] :is(.worry,.faq,.tb,.ck,.cred) :is(p,span,small){color:#3a4a72}
 html[data-theme="light"] :is(.worry .wn,.cred small,.tq figcaption){color:#8a5d00}
 html[data-theme="light"] .ck:has(input:checked){background:#fff6dc;border-color:#a87400}
+
+/* floating toggle: always in thumb reach, on every screen size */
+.theme-btn.theme-fab{position:fixed;left:14px;bottom:76px;z-index:90;width:54px;height:54px;margin:0;background:#0b2559;border:2px solid #f5c542;color:#f5c542;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.theme-btn.theme-fab svg{width:26px;height:26px}
+html[data-theme="light"] .theme-btn.theme-fab{background:#fff;border-color:#8a5d00;color:#8a5d00;box-shadow:0 6px 20px rgba(20,30,60,.25)}
+@media (max-width:900px){.site-header .theme-btn.theme-fab{margin:0}}

@@ -15,8 +15,8 @@
   var MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
   function mount() {
     if (document.getElementById("themeBtn")) return;
-    var host = document.querySelector(".site-header .wrap, .topbar, header .wrap"); if (!host) return;
-    var b = document.createElement("button"); b.id = "themeBtn"; b.type = "button"; b.className = "theme-btn";
+    var host = document.body; if (!host) return;
+    var b = document.createElement("button"); b.id = "themeBtn"; b.type = "button"; b.className = "theme-btn theme-fab";
     b.innerHTML = '<span class="ic-sun">' + SUN + '</span><span class="ic-moon">' + MOON + "</span>";
     b.onclick = function () { var n = root.getAttribute("data-theme") === "light" ? "dark" : "light"; try { localStorage.setItem(KEY, n); } catch (e) {} apply(n); };
     host.appendChild(b);
