@@ -2,27 +2,26 @@
 $("#yr").textContent = new Date().getFullYear();
 initNav(); loadBanners(); addWhatsApp(); initReveal();
 (async function () {
-  var STATES = ["Akwa Ibom", "Rivers", "Cross River", "Delta", "Edo"], cur = "All", rows = [];
+  var STATES = ["Akwa Ibom", "Rivers", "Cross River", "Delta", "Edo"], rows = [];
+  function campuses(r) {
+    var set = {};
+    (r.institutions || []).forEach(function (i) { String(i).split(/,| and /).forEach(function (x) { x = x.trim(); if (x) set[x] = 1; }); });
+    return Object.keys(set);
+  }
   function card(r) {
+    var c = campuses(r);
     return h("article", { class: "lcard reveal" },
-      h("div", { class: "lhead" }, h("h3", { text: r.town || r.state }), h("span", { class: "lbadge ok", text: "Land available" })),
-      h("p", { class: "lwhere", text: r.state + " State" }),
-      r.institution ? h("p", { class: "lnear", text: "Near: " + r.institution }) : h("p", { class: "lkind", text: "Ask us how close this is to a campus." }),
-      h("div", { class: "llinks" }, h("a", { class: "btn btn-gold btn-sm", href: "index.html#request", text: "Ask about land here" })));
+      h("div", { class: "lhead" }, h("h3", { text: r.state + " State" }), h("span", { class: "lbadge ok", text: "Land available" })),
+      c.length ? h("p", { class: "lnear", text: "Near: " + c.join(", ") }) : h("p", { class: "lkind", text: "Ask us how close this is to a campus." }),
+      h("div", { class: "llinks" }, h("a", { class: "btn btn-gold btn-sm", href: "index.html#request", text: "Ask about land in " + r.state })));
   }
   function draw() {
-    var bar = $("#lstates"); clear(bar).append(...["All"].concat(STATES).map(function (s) {
-      var n = s === "All" ? rows.length : rows.filter(function (r) { return r.state === s; }).length;
-      var b = h("button", { type: "button", class: "lchip" + (s === cur ? " on" : ""), text: s + " (" + n + ")" });
-      b.onclick = function () { cur = s; draw(); }; return b;
-    }));
-    var list = rows.filter(function (r) { return cur === "All" || r.state === cur; }), box = $("#llist");
-    clear(box);
-    if (!list.length) { box.append(h("p", { class: "empty", text: "No areas listed for this state yet." })); return; }
-    box.append(...list.map(card)); initReveal();
+    var box = $("#llist"); clear(box);
+    if (!rows.length) { box.append(h("p", { class: "empty", text: "No states listed yet." })); return; }
+    box.append(...rows.map(card)); initReveal();
   }
   try {
-    var r = await sb.rpc("hk_land_areas");
+    var r = await sb.rpc("hk_land_states");
     rows = (r.data || []).sort(function (a, b) { return STATES.indexOf(a.state) - STATES.indexOf(b.state); });
     draw();
     var last = rows.map(function (x) { return x.reviewed_on; }).sort().pop();
