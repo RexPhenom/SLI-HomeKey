@@ -308,3 +308,34 @@ html[data-theme="light"] .lchip{border-color:#b8c1d4}
 html[data-theme="light"] .lnear{color:#8a6500}
 html[data-theme="light"] .landnote{background:#fff7dc}
 html[data-theme="light"] .landnote a{color:#8a6500}
+
+/* luxury polish: finer detail, calmer rhythm */
+html{scroll-behavior:smooth}
+::selection{background:#f5c542;color:#050914}
+:focus-visible{outline:2px solid #f5c542;outline-offset:3px;border-radius:6px}
+.btn{letter-spacing:.02em;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s,border-color .25s}
+.btn-gold{background:linear-gradient(180deg,#ffd75e,#f0b92a 55%,#d9a21a);color:#1a1200;border:1px solid #ffe08a;box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 10px 26px -10px rgba(245,197,66,.65)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 16px 34px -10px rgba(245,197,66,.8)}
+.btn-ghost{border:1px solid rgba(245,197,66,.45)}
+.btn-ghost:hover{background:rgba(245,197,66,.1);border-color:#f5c542}
+.btn:active{transform:translateY(0) scale(.98)}
+.sec-head{max-width:46rem}
+.sec-head h1,.sec-head h2{letter-spacing:-.01em;line-height:1.08}
+.sec-head p{line-height:1.7;max-width:40rem}
+.sec-head .eyebrow{display:inline-flex;align-items:center;gap:.6rem}
+.sec-head .eyebrow::before{content:"";width:2rem;height:1px;background:linear-gradient(90deg,transparent,#f5c542)}
+.craft,.lcard,.worry,.pkg,.card{transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .35s}
+.craft:hover,.lcard:hover,.worry:hover{transform:translateY(-4px);border-color:rgba(245,197,66,.55);box-shadow:0 24px 50px -24px rgba(0,0,0,.7),0 0 0 1px rgba(245,197,66,.15)}
+.craft .num{font-family:var(--disp);letter-spacing:.06em;color:#f5c542;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.craft .tag{backdrop-filter:blur(6px);border:1px solid rgba(245,197,66,.4)}
+.craft h3,.lcard h3,.worry h3{letter-spacing:.005em}
+.chips .chip{transition:background .25s,border-color .25s,color .25s}
+.chips .chip.on{box-shadow:0 8px 22px -10px rgba(245,197,66,.7)}
+.site-header{backdrop-filter:blur(14px) saturate(1.2)}
+footer{border-top:1px solid rgba(245,197,66,.25)}
+footer h4{letter-spacing:.14em;font-size:.78rem}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.18);outline:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.craft:hover,.lcard:hover,.worry:hover,.btn-gold:hover{transform:none}}
+html[data-theme="light"] .btn-gold{color:#1a1200}
+html[data-theme="light"] .craft:hover,html[data-theme="light"] .lcard:hover,html[data-theme="light"] .worry:hover{box-shadow:0 22px 44px -24px rgba(20,30,60,.35);border-color:#c9921a}
