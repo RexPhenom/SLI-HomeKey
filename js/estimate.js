@@ -3,7 +3,7 @@
   const host = $("#estBox");
   if (!host) return;
   const [bt, st] = await Promise.all([
-    sb.from("hk_building_types").select("slug,name,pricing_mode,rate_main,rate_room").eq("is_active", true).order("sort_order"),
+    sb.from("hk_building_types").select("slug,name,pricing_mode,rate_main,rate_room,floors_min,floors_max,stair_cost,extra_cost,includes").eq("is_active", true).order("sort_order"),
     sb.from("hk_settings").select("key,value")
   ]);
   const types = (bt.data || []).filter(t => Number(t.rate_main) > 0);
@@ -18,7 +18,12 @@
   const sel = h("select", { id: "e_type" }, types.map(t => h("option", { value: t.slug, text: t.name })));
   const plot = h("input", { id: "e_plot", type: "number", min: "50", max: "20000", value: "600", inputmode: "numeric" });
   const foot = h("input", { id: "e_foot", type: "number", min: "20", max: "5000", value: "150", inputmode: "numeric" });
-  const floors = h("select", { id: "e_floors" }, [1, 2, 3, 4].map(n => h("option", { value: n, text: n === 1 ? "1 floor" : n + " floors" })));
+  const floors = h("select", { id: "e_floors" });
+  function setFloors(t) {
+    const lo = Number(t.floors_min) || 1, hi = Math.max(lo, Number(t.floors_max) || 1), keep = Number(floors.value);
+    clear(floors).append(...[1, 2, 3, 4].filter(n => n >= lo && n <= hi).map(n => h("option", { value: n, text: n === 1 ? "1 floor" : n + " floors" })));
+    floors.value = (keep >= lo && keep <= hi) ? keep : lo; floors.disabled = lo === hi;
+  }
   const rooms = h("input", { id: "e_rooms", type: "number", min: "1", max: "200", value: "6", inputmode: "numeric" });
   const wFoot = h("div", { class: "field" }, h("label", { for: "e_foot", text: "Building footprint per floor (sqm)" }), foot);
   const wFloors = h("div", { class: "field" }, h("label", { for: "e_floors", text: "Number of floors" }), floors);
@@ -34,13 +39,15 @@
   function calc() {
     const t = types.find(x => x.slug === sel.value), p = Math.max(0, Number(plot.value) || 0);
     const isFence = t.pricing_mode === "perimeter", room = Number(t.rate_room) > 0;
+    if (sel.dataset.last !== t.slug) { sel.dataset.last = t.slug; setFloors(t); }
     wFoot.hidden = wFloors.hidden = isFence; wRooms.hidden = !room; wFence.hidden = isFence || !fence;
     const perim = 4 * Math.sqrt(p);
     let base = 0, area = 0, note = "";
     if (isFence) base = perim * Number(t.rate_main);
     else {
       const f = Math.max(0, Number(foot.value) || 0); area = f * Number(floors.value);
-      base = area * Number(t.rate_main) + (room ? Math.max(0, Number(rooms.value) || 0) * Number(t.rate_room) : 0);
+      const nf = Number(floors.value) || 1;
+      base = area * Number(t.rate_main) + Math.max(0, nf - 1) * Number(t.stair_cost || 0) + Number(t.extra_cost || 0) + (room ? Math.max(0, Number(rooms.value) || 0) * Number(t.rate_room) : 0);
       if (fenceChk.checked && fence) base += perim * Number(fence.rate_main);
       if (p && f > p * 0.6) note = "Your footprint covers more than 60% of the plot. Local approval rules usually need more open space, so we will check this with you.";
     }
@@ -49,6 +56,7 @@
     clear(out).append(
       h("div", { class: "est-price" }, h("small", { text: "Estimated price" }), h("b", { text: N(lo) + " to " + N(hi) }), h("span", { text: "About " + D(lo / rate) + " to " + D(hi / rate) + " at ₦" + rate.toLocaleString("en-NG") + " per dollar" })),
       h("p", { class: "note", text: (area ? "Total floor area " + Math.round(area) + " sqm. " : "Fence length about " + Math.round(perim) + " metres. ") + "Includes management, site supervision and a safety allowance. Land is not included." }),
+      t.includes ? h("p", { class: "note", text: "What a " + t.name.toLowerCase() + " needs: " + t.includes + "." }) : null,
       note ? h("p", { class: "note warn", text: note }) : null,
       h("a", { class: "btn btn-gold", href: "client.html", text: "Request this build →" }));
   }
