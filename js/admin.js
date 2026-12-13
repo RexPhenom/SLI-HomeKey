@@ -509,6 +509,11 @@
       '<div class="field"><label>Price is based on</label><select id="b_pm"><option value="sqm"' + (b.pricing_mode !== "perimeter" ? " selected" : "") + '>Floor area (per sqm)</option><option value="perimeter"' + (b.pricing_mode === "perimeter" ? " selected" : "") + '>Fence length (per metre)</option></select></div>' +
       '<div class="field"><label>Rate per sqm or per metre (NGN)</label><input id="b_rate" type="number" min="0" step="1000" value="' + esc(b.rate_main || 0) + '"></div>' +
       '<div class="field"><label>Extra rate per room (NGN, 0 if not charged per room)</label><input id="b_room" type="number" min="0" step="1000" value="' + esc(b.rate_room || 0) + '"></div>' +
+      '<div class="field"><label>Fewest floors</label><input id="b_fmin" type="number" min="1" max="4" value="' + esc(b.floors_min || 1) + '"></div>' +
+      '<div class="field"><label>Most floors</label><input id="b_fmax" type="number" min="1" max="4" value="' + esc(b.floors_max || 1) + '"></div>' +
+      '<div class="field"><label>Staircase cost per upper floor (NGN)</label><input id="b_stair" type="number" min="0" step="100000" value="' + esc(b.stair_cost || 0) + '"></div>' +
+      '<div class="field"><label>Built in extras allowance (NGN)</label><input id="b_extra" type="number" min="0" step="100000" value="' + esc(b.extra_cost || 0) + '"></div>' +
+      '<div class="field full"><label>What this building needs (shown in the estimate)</label><input id="b_inc" maxlength="400" value="' + esc(b.includes || "") + '"></div>' +
       '<div class="field check"><label>Active</label><input id="b_act" type="checkbox"' + (b.is_active ? " checked" : "") + "></div>" +
       '<div class="field full"><label>Photo (optional, replaces the drawn picture)</label><input id="b_photo" type="file" accept="image/jpeg,image/png,image/webp"></div>' +
       '<div class="field full"><label>Crafts included by default</label></div>' + groups +
@@ -520,7 +525,7 @@
       var ids = Array.prototype.map.call(document.querySelectorAll("#bf .bc:checked"), function (x) { return x.value; });
       var btn = $("#b_save"); btn.disabled = true;
       uploadImage($("#b_photo").files[0] || null, "buildings").then(function (url) {
-        var row = { name: name, floors: $("#b_floors").value.trim() || null, description: $("#b_desc").value.trim() || null, sort_order: Number($("#b_sort").value) || 0, is_active: $("#b_act").checked, pricing_mode: $("#b_pm").value, rate_main: Number($("#b_rate").value) || 0, rate_room: Number($("#b_room").value) || 0 };
+        var row = { name: name, floors: $("#b_floors").value.trim() || null, description: $("#b_desc").value.trim() || null, sort_order: Number($("#b_sort").value) || 0, is_active: $("#b_act").checked, pricing_mode: $("#b_pm").value, rate_main: Number($("#b_rate").value) || 0, rate_room: Number($("#b_room").value) || 0, floors_min: Math.max(1, Number($("#b_fmin").value) || 1), floors_max: Math.max(Number($("#b_fmin").value) || 1, Number($("#b_fmax").value) || 1), stair_cost: Number($("#b_stair").value) || 0, extra_cost: Number($("#b_extra").value) || 0, includes: $("#b_inc").value.trim() || null };
         if (url) row.image_url = url;
         if (isNew) row.slug = slugify(name);
         var q = isNew ? sb.from("hk_building_types").insert(row).select("id").single() : sb.from("hk_building_types").update(row).eq("id", b.id).select("id").single();
@@ -1136,7 +1141,7 @@
 
   /* ----- Price a project from the rate card and split it across stages ----- */
   function priceProject(p) {
-    Promise.all([sb.from("hk_building_types").select("slug,name,pricing_mode,rate_main,rate_room").order("sort_order"), sb.from("hk_settings").select("key,value")]).then(function (r) {
+    Promise.all([sb.from("hk_building_types").select("slug,name,pricing_mode,rate_main,rate_room,floors_min,floors_max,stair_cost,extra_cost").order("sort_order"), sb.from("hk_settings").select("key,value")]).then(function (r) {
       r.forEach(unwrap);
       var types = r[0].data.filter(function (t) { return Number(t.rate_main) > 0; }), cfg = {};
       r[1].data.forEach(function (x) { cfg[x.key] = x.value; });
@@ -1157,7 +1162,8 @@
           var plot = Number(v.plot) || 0, perim = 4 * Math.sqrt(plot), base;
           if (t.pricing_mode === "perimeter") base = perim * Number(t.rate_main);
           else {
-            base = (Number(v.foot) || 0) * (Number(v.floors) || 1) * Number(t.rate_main) + (Number(v.rooms) || 0) * Number(t.rate_room);
+            var nf = Math.min(Math.max(Number(v.floors) || 1, Number(t.floors_min) || 1), Math.max(Number(t.floors_max) || 1, Number(t.floors_min) || 1));
+            base = (Number(v.foot) || 0) * nf * Number(t.rate_main) + Math.max(0, nf - 1) * Number(t.stair_cost || 0) + Number(t.extra_cost || 0) + (Number(v.rooms) || 0) * Number(t.rate_room);
             if (v.fence && fence) base += perim * Number(fence.rate_main);
           }
           if (!(base > 0)) throw new Error("Enter the plot and footprint");
